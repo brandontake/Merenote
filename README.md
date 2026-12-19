@@ -1,20 +1,11 @@
 <div align="center">
-  <img src="metadata/en-US/images/icon.png" width="192" height="192" alt="App Icon" />
 
 # WriteOn: Simple Notepad ✅
 A clean, intuitive note-taking app with *Material You* design — open source and privacy-respecting.
 
-[<img src=".github/github.png" alt="Get it on GitHub" height="55">](https://github.com/Brandontake/Writeon/releases)
+[GitHub Releases](https://github.com/Brandontake/Writeon/releases)
 &nbsp;
-[<img src=".github/fdroid.png" alt="Get it on F-Droid" height="55">](https://f-droid.org/en/packages/com.ezpnix.writeon/)
-</div>
-
----
-
-<div align="center">
-  <img src="metadata/en-US/images/phoneScreenshots/1.png" width="30%" alt="Screenshot 1"/>
-  <img src="metadata/en-US/images/phoneScreenshots/2.png" width="30%" alt="Screenshot 2"/>
-  <img src="metadata/en-US/images/phoneScreenshots/3.png" width="30%" alt="Screenshot 3"/>
+[F-Droid](https://f-droid.org/en/packages/com.ezpnix.writeon/)
 </div>
 
 ---
