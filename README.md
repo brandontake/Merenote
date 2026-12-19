@@ -3,7 +3,7 @@
 # Merenote
 A clean, intuitive note-taking app with *Material You* design — open source and privacy-respecting.
 
-[GitHub Releases](https://github.com/brandontake/WriteOn/releases)
+[GitHub Releases](https://github.com/brandontake/Merenote/releases)
 </div>
 
 ---
@@ -85,7 +85,7 @@ Memory is bounded rather than proportional to the note: exporting a note to a pi
 
 ## 📥 Download
 
-- **GitHub Releases:** <https://github.com/brandontake/WriteOn/releases>
+- **GitHub Releases:** <https://github.com/brandontake/Merenote/releases>
 
 Merenote (`com.brandontake.merenote`) installs alongside the previous app; it does not overwrite it.
 In the previous app, manually export a password-protected backup. Import it in Merenote and verify
@@ -188,7 +188,7 @@ See GitHub Releases for historical changes and release assets.
 
 ## 💬 Contact
 
-- [Project issues](https://github.com/brandontake/WriteOn/issues)
+- [Project issues](https://github.com/brandontake/Merenote/issues)
 
 ---
 
