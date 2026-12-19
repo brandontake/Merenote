@@ -22,26 +22,21 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
 import androidx.compose.material.icons.automirrored.rounded.Help
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.rounded.Android
 import androidx.compose.material.icons.rounded.BuildCircle
 import androidx.compose.material.icons.rounded.Cloud
-import androidx.compose.material.icons.rounded.Coffee
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material.icons.rounded.Translate
-import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -66,10 +61,8 @@ import com.ezpnix.writeon.presentation.components.TitleText
 import com.ezpnix.writeon.presentation.navigation.NavRoutes
 import com.ezpnix.writeon.presentation.screens.settings.model.SettingsViewModel
 import com.ezpnix.writeon.presentation.screens.settings.settings.shapeManager
-import com.ezpnix.writeon.presentation.screens.settings.widgets.ActionType
 import com.ezpnix.writeon.presentation.screens.settings.widgets.SettingActionType
 import com.ezpnix.writeon.presentation.screens.settings.widgets.SettingCategory
-import com.ezpnix.writeon.presentation.screens.settings.widgets.SettingsBox
 
 @Composable
 fun SettingsScaffold(
@@ -148,11 +141,12 @@ fun MainSettings(settingsViewModel: SettingsViewModel, navController: NavControl
                 item {
                     SettingCategory(
                         smallSetting = true,
-                        title = stringResource(id = R.string.support),
+                        title = stringResource(R.string.app_name),
                         icon = Icons.AutoMirrored.Rounded.ArrowForwardIos,
                         shape = if (twoColumn) standalone else shapeManager(radius = radius, isBoth = true),
                         isLast = !twoColumn,
-                        composableAction = { onExit -> BottomModal(navController = navController, settingsViewModel = settingsViewModel) { onExit() } }
+                        actionType = SettingActionType.LINK,
+                        linkClicked = { uriHandler.openUri(ConnectionConst.GITHUB) }
                     )
                 }
                 item {
@@ -299,47 +293,4 @@ fun TitleText(
         color = MaterialTheme.colorScheme.onSurface,
         modifier = modifier
     )
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun BottomModal(navController: NavController,settingsViewModel: SettingsViewModel, onExit: () -> Unit) {
-    val uriHandler = LocalUriHandler.current
-
-    ModalBottomSheet(
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        onDismissRequest = { onExit() }
-    ) {
-        Column(
-            modifier = Modifier.padding(20.dp, 0.dp, 20.dp, 20.dp)
-        ) {
-            SettingsBox(
-                isBig = false,
-                title = stringResource(R.string.support_youtube),
-                icon = Icons.Rounded.Verified,
-                isCentered = true,
-                actionType = ActionType.CUSTOM,
-                radius = shapeManager(isFirst = true, radius = settingsViewModel.settings.value.cornerRadius),
-                customAction = { uriHandler.openUri(ConnectionConst.YOUTUBE) }
-            )
-            SettingsBox(
-                title = stringResource(R.string.support_github),
-                isBig = false,
-                isCentered = true,
-                icon = Icons.Rounded.Android,
-                radius = shapeManager(radius = settingsViewModel.settings.value.cornerRadius),
-                actionType = ActionType.CUSTOM,
-                customAction = { uriHandler.openUri(ConnectionConst.GITHUB) }
-            )
-            SettingsBox(
-                title = stringResource(R.string.support_kofi),
-                isBig = false,
-                icon = Icons.Rounded.Coffee,
-                isCentered = true,
-                actionType = ActionType.CUSTOM,
-                radius = shapeManager(radius = settingsViewModel.settings.value.cornerRadius, isLast = true),
-                customAction = { LaunchedEffect(true) { uriHandler.openUri(ConnectionConst.KOFI) } }
-            )
-        }
-    }
 }

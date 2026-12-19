@@ -9,8 +9,8 @@ plugins {
     alias(libs.plugins.hilt)
 }
 
-// Optional release signing: create WriteOn/keystore.properties with
-//   storeFile=../writeon-upload.jks
+// Release signing properties can live outside the checkout via -PsigningPropertiesFile.
+//   storeFile=/absolute/path/to/merenote-release.jks
 //   storePassword=...
 //   keyAlias=upload
 //   keyPassword=...
@@ -19,7 +19,9 @@ plugins {
 // cannot overwrite an installed release and masks a broken release configuration. For local
 // convenience the failure can be opted out of explicitly with -PallowDebugSigning=true, which
 // signs with the debug key but also suffixes versionName with "-debugsigned" and logs a warning.
-val keystorePropertiesFile = rootProject.file("keystore.properties")
+val keystorePropertiesFile = rootProject.file(
+    providers.gradleProperty("signingPropertiesFile").orElse("keystore.properties").get()
+)
 val releaseKeystoreAvailable = keystorePropertiesFile.exists()
 val allowDebugSigning = providers.gradleProperty("allowDebugSigning")
     .map { it.toBoolean() }
@@ -51,7 +53,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.ezpnix.writeon"
+        applicationId = "com.brandontake.merenote"
         // Android 13 (API 33) is the floor from 2.1 on: it lets the app drop its pre-33
         // compatibility branches and rely on the Android 13 permission model (POST_NOTIFICATIONS,
         // per-app languages) being present on every supported device.

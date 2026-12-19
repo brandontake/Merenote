@@ -143,7 +143,6 @@ fun AboutScreen(navController: NavController, settingsViewModel: SettingsViewMod
                 Spacer(modifier = Modifier.height(18.dp))
                 CreditsSection(
                     settingsViewModel = settingsViewModel,
-                    onForkClicked = { uriHandler.openUri(ConnectionConst.GITHUB) },
                     onUpstreamClicked = { uriHandler.openUri(ConnectionConst.UPSTREAM_GITHUB) }
                 )
             }
@@ -154,43 +153,18 @@ fun AboutScreen(navController: NavController, settingsViewModel: SettingsViewMod
     }
 }
 
-
-/**
- * Names the two people behind the build instead of leaving the app anonymous: the upstream author
- * who created WriteOn, and the fork maintainer who adapted it. Both links are explicit callbacks so
- * the fork and the upstream project stay separately reachable.
- */
 @Composable
 fun CreditsSection(
     settingsViewModel: SettingsViewModel,
-    onForkClicked: () -> Unit,
     onUpstreamClicked: () -> Unit
 ) {
-    val radius = settingsViewModel.settings.value.cornerRadius
-    Column(modifier = Modifier.fillMaxWidth()) {
-        SettingsBox(
-            title = stringResource(R.string.credits_title),
-            icon = Icons.Rounded.Code,
-            actionType = ActionType.TEXT,
-            radius = shapeManager(isFirst = true, radius = radius)
-        )
-        SettingsBox(
-            title = stringResource(R.string.credits_fork),
-            description = ConnectionConst.GITHUB,
-            icon = Icons.Rounded.Download,
-            actionType = ActionType.LINK,
-            radius = shapeManager(radius = radius),
-            linkClicked = { onForkClicked() }
-        )
-        SettingsBox(
-            title = stringResource(R.string.credits_upstream),
-            description = ConnectionConst.UPSTREAM_GITHUB,
-            icon = Icons.Rounded.Home,
-            actionType = ActionType.LINK,
-            radius = shapeManager(isLast = true, radius = radius),
-            linkClicked = { onUpstreamClicked() }
-        )
-    }
+    SettingsBox(
+        title = stringResource(R.string.credits_upstream),
+        icon = Icons.Rounded.Code,
+        actionType = ActionType.LINK,
+        radius = shapeManager(isBoth = true, radius = settingsViewModel.settings.value.cornerRadius),
+        linkClicked = onUpstreamClicked
+    )
 }
 
 @Composable

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- App lock -->
-    <string name="lock_title">WriteOn is locked</string>
+    <string name="lock_title">Merenote is locked</string>
     <string name="lock_subtitle_pin">Enter your PIN to continue</string>
     <string name="lock_subtitle_pattern">Draw your pattern to continue</string>
     <string name="lock_subtitle_biometric">Unlock with your biometric credential</string>
@@ -14,7 +14,7 @@
     <string name="lock_locked_out">Too many attempts. Try again in %1$d s.</string>
     <string name="lock_biometric_failed">Biometric authentication failed</string>
     <string name="lock_biometric_unavailable">Biometric authentication is not available on this device</string>
-    <string name="lock_biometric_prompt_title">Unlock WriteOn</string>
+    <string name="lock_biometric_prompt_title">Unlock Merenote</string>
     <string name="lock_biometric_prompt_subtitle">Confirm your identity to open your notes</string>
     <string name="lock_cancel">Cancel</string>
     <string name="lock_backspace">Backspace</string>
@@ -34,9 +34,9 @@
 
     <!-- Settings row descriptions. The lock rows keep their own strings so their wording can be
          tuned independently of the shared *_authentication_description entries. -->
-    <string name="lock_biometric_description">Unlock WriteOn with your fingerprint or face</string>
-    <string name="lock_pattern_description">Unlock WriteOn by drawing a pattern</string>
-    <string name="lock_pin_description">Unlock WriteOn with a 4 to 6 digit PIN</string>
+    <string name="lock_biometric_description">Unlock Merenote with your fingerprint or face</string>
+    <string name="lock_pattern_description">Unlock Merenote by drawing a pattern</string>
+    <string name="lock_pin_description">Unlock Merenote with a 4 to 6 digit PIN</string>
 
     <!-- Switch confirmations -->
     <string name="lock_biometric_enabled">Biometric unlock enabled</string>

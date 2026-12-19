@@ -1,7 +1,6 @@
 package com.ezpnix.writeon.domain.usecase
 
 import android.util.Log
-import com.ezpnix.writeon.core.constant.ConnectionConst
 import com.ezpnix.writeon.domain.model.Settings
 import com.ezpnix.writeon.domain.repository.SettingsRepository
 import javax.inject.Inject
@@ -169,7 +168,7 @@ class SettingsUseCase @Inject constructor(
         // These used to be println, which wrote to stdout on release builds too - on Android that
         // lands in the system log, where any app with READ_LOGS (or an adb session) can read it. The
         // setting name is not user data, but the stack trace is noise that never needed to ship.
-        Log.w(TAG, "Could not read setting '$settingName', using default. Contact support: ${ConnectionConst.SUPPORT_MAIL}", e)
+        Log.w(TAG, "Could not read setting '$settingName', using default.", e)
     }
 
     suspend fun saveSettingsToRepository(settings: Settings) {

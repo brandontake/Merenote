@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- App Info -->
-    <string name="app_name">WriteOn</string>
+    <string name="app_name">メモだけっ</string>
     <string name="version">アプリのバージョン</string>
     <string name="build_type">ビルドの種類</string>
     <string name="latest_release">最新リリースを確認</string>
@@ -9,15 +9,11 @@
     <string name="android">端末情報</string>
     <string name="android_description">詳細</string>
     <string name="about">アプリについて</string>
-    <string name="description_about">GitHub • バージョン • メール</string>
-    <string name="credits_title">クレジット</string>
-    <string name="credits_fork">このフォーク</string>
-    <string name="credits_upstream">上流プロジェクト</string>
+    <string name="description_about">GitHub • バージョン</string>
+    <string name="credits_upstream">WriteOn を開発した 3zpnix に感謝</string>
 
-    <!-- Welcome / Greeting -->
-        <string name="startup">"ヘルプ ~ 作成 ~ 共有"</string>
-    <string name="enter_placeholder">ホームのあいさつ</string>
-    <string name="enter_placeholder_description">好きなテキストを入力できます</string>
+    <!-- Empty notes -->
+    <string name="startup">メモはまだありません</string>
 
     <!-- Notes -->
     <string name="add_note">新しいノート</string>
@@ -147,10 +143,6 @@
     <string name="predictive_back_description">戻るスワイプ時に前の画面をプレビューします</string>
     <string name="homepage">ホームに戻る</string>
     <string name="others">その他</string>
-    <string name="support">(✦) WriteOn: シンプルなメモ帳</string>
-    <string name="support_youtube">YouTube</string>
-    <string name="support_github">GitHub</string>
-    <string name="support_kofi">KoFi</string>
     <string name="issue">不具合の報告</string>
     <string name="issue_description">開発者に機能を提案する</string>
     <string name="guide">ヘルプ &amp; 回答</string>
@@ -166,21 +158,21 @@
     <string name="agree">同意</string>
     <string name="terms_accept_failed">同意を保存できませんでした。もう一度お試しください。</string>
     <string name="terms_acceptance_title">1. 規約への同意</string>
-    <string name="terms_acceptance_body">WriteOn へようこそ。本アプリケーションを使用することで、本利用規約に同意したものとみなされます。よくお読みください。</string>
+    <string name="terms_acceptance_body">メモだけっへようこそ。本アプリケーションを使用することで、本利用規約に同意したものとみなされます。よくお読みください。</string>
     <string name="terms_license_title">2. ライセンスについて</string>
-    <string name="terms_license_body">WriteOn は **GNU General Public License (GPL) version 3** の下でライセンスされています。これにより、次のことが可能です:\n- アプリケーションを自由に使用、改変、共有できます。\n- ソースコードを頒布し GPL ライセンスを保持することを条件に、アプリケーションまたは改変版を配布できます。</string>
+    <string name="terms_license_body">メモだけっは **GNU General Public License (GPL) version 3** の下でライセンスされています。これにより、次のことが可能です:\n- アプリケーションを自由に使用、改変、共有できます。\n- ソースコードを頒布し GPL ライセンスを保持することを条件に、アプリケーションまたは改変版を配布できます。</string>
     <string name="terms_responsibilities_title">3. ユーザーの責任</string>
     <string name="terms_responsibilities_body">アカウント情報の機密を保持し、アカウントで行われるすべての行為について責任を負うものとします。</string>
     <string name="terms_liabilities_title">4. 責任の制限</string>
-    <string name="terms_liabilities_body">WriteOn は「現状のまま」提供され、いかなる保証も行いません。本アプリにエラーがないこと、安全であること、中断なく動作することを保証するものではありません。</string>
+    <string name="terms_liabilities_body">メモだけっは「現状のまま」提供され、いかなる保証も行いません。本アプリにエラーがないこと、安全であること、中断なく動作することを保証するものではありません。</string>
     <string name="terms_warranties_title">5. 保証の否認</string>
-    <string name="terms_warranties_body">WriteOn の使用に起因するいかなる損害（間接的、偶発的、結果的損害を含みます）についても、当方は責任を負いません。</string>
+    <string name="terms_warranties_body">メモだけっの使用に起因するいかなる損害（間接的、偶発的、結果的損害を含みます）についても、当方は責任を負いません。</string>
     <string name="terms_changes_title">6. 規約の変更</string>
     <string name="terms_changes_body">本規約は随時更新されることがあります。更新後の規約はウェブサイトに掲載され、発効日もあわせて更新されます。</string>
     <string name="terms_privacy_title">7. プライバシーポリシー</string>
-    <string name="terms_privacy_body">WriteOn は個人データを一切収集しません。詳細については、以下で公開しているプライバシーポリシーをご参照ください。</string>
+    <string name="terms_privacy_body">メモだけっは個人データを収集しません。プロジェクトの詳細は %1$s をご覧ください。</string>
     <string name="terms_contact_title">8. お問い合わせ</string>
-    <string name="terms_contact_body">本利用規約に関するご質問は、以下までお問い合わせください。</string>
+    <string name="terms_contact_body">本利用規約に関するご質問は、%1$s で Issue を作成してください。</string>
     <string name="terms_effective_date">発効日</string>
 
     <!-- Fun -->
@@ -290,8 +282,8 @@
     <string name="webdav2_publish_unverified">サーバーはアップロードを受け付けましたが、公開されたファイルがこの端末のバックアップであることを確認できませんでした。バックアップ成功としては記録せず、この端末のアーカイブを競合用コピーとして保存しました。</string>
     <string name="cloud_webdav_restore_failed">WebDAV 復元に失敗しました</string>
     <string name="cloud_credentials_unreadable">保存された WebDAV 認証情報を読み取れませんでした。設定で再入力してください。</string>
-    <string name="cloud_restore_newer_version">このバックアップは新しいバージョンの WriteOn で作成されました。アプリを更新してから再度復元してください。</string>
-    <string name="cloud_restore_incompatible_db">このバックアップは現在インストールされている WriteOn のデータベースと一致しないため、復元を中止しました。</string>
+    <string name="cloud_restore_newer_version">このバックアップは新しいバージョンのメモだけっで作成されました。アプリを更新してから再度復元してください。</string>
+    <string name="cloud_restore_incompatible_db">このバックアップは現在インストールされているメモだけっのデータベースと一致しないため、復元を中止しました。</string>
     <string name="cloud_webdav_settings">WebDAV 設定</string>
     <string name="cloud_work_in_progress">WebDAV 転送中…</string>
     <string name="cloud_local_work_in_progress">バックアップまたは復元を実行中…</string>
@@ -325,14 +317,14 @@
 
     <string name="faq_a_auto_backup_files">自動バックアップはアプリのプライベートストレージに暗号化されて保存され、設定 → クラウド から復元できます。暗号化鍵は端末から出ないため、この端末用の保険です。端末の乗り換えには WebDAV かローカルバックアップを使ってください</string>
     <string name="faq_a_delete_note">ホーム画面でノートを長押しすると、利用できるオプションが表示されます。ほかにも、ノートをスワイプして編集/プレビューするなどの隠し機能があります。</string>
-    <string name="faq_a_developer">WriteOn は、小規模なオープンソースアプリやゲームを手がける電子工学専攻の大学生 @3zpnix によって作られました。このビルドは、自身の必要に合わせてフォークし改良を行っているバイブコーディング初心者の @Brandontake が管理しています。</string>
-    <string name="faq_a_feature_requests">もちろんです。改善のためのフィードバックや提案を歓迎します。開発者は通常 1〜2 日以内に返信します。</string>
+    <string name="faq_a_developer">メモだけっは @brandontake がメンテナンスしています。</string>
+    <string name="faq_a_feature_requests">はい。改善のご提案は、設定の不具合報告リンクからお送りください。</string>
     <string name="faq_a_lost_data">ノートのデータベースを扱う処理に変更が加えられた際によく起こります。元に戻すには、以前のバージョンのアプリにあった旧リカバリー機能を使用してください。</string>
     <string name="faq_a_open_source">はい。フォークやコードの改変はご自由にどうぞ。怪しいものは何もなく、ウイルスも強制広告もありません。クリーンなオープンソースアプリです。</string>
     <string name="faq_a_recover_deleted">はい。ナビゲーションドロワーまたはクイックアクションメニューにあるゴミ箱から復元できます。</string>
-    <string name="faq_a_report_issue">公式の GitHub ページを訪れるか、開発者のソーシャルメディアアカウントで直接チャットしてください。</string>
-    <string name="faq_a_update_frequency">開発者は通常 1〜2 か月ごとにアップデートを公開します。頻度は実生活の忙しさによって変わります。</string>
-    <string name="faq_a_what_is_writeon">WriteOn はメモを取るためのシンプルなアプリで、特別な機能はありません。画像を追加するなど、いろいろできます。</string>
+    <string name="faq_a_report_issue">設定の不具合報告リンクから GitHub で報告できます。</string>
+    <string name="faq_a_update_frequency">「アプリについて」の「最新リリースを確認」からご確認ください。</string>
+    <string name="faq_a_what_is_writeon">メモだけっは、画像も追加できるシンプルなメモアプリです。</string>
     <string name="faq_q_auto_backup_files">自動バックアップファイルの保存場所は？</string>
     <string name="faq_q_delete_note">ノートを削除するには？</string>
     <string name="faq_q_developer">このアプリの開発者は？</string>
@@ -342,7 +334,7 @@
     <string name="faq_q_recover_deleted">削除したノートを復元できますか？</string>
     <string name="faq_q_report_issue">不具合やバグはどう報告すればいい？</string>
     <string name="faq_q_update_frequency">アップデートの頻度は？</string>
-    <string name="faq_q_what_is_writeon">WriteOn とは？</string>
+    <string name="faq_q_what_is_writeon">メモだけっとは？</string>
     <string name="flashcard_add">単語カードを追加</string>
     <string name="flashcard_answer">答え</string>
     <string name="flashcard_card_of">カード %1$d / %2$d</string>
@@ -414,7 +406,7 @@
     <string name="nav_tags">タグ</string>
     <string name="nav_untagged">タグなし</string>
     <string name="nav_trash">ゴミ箱</string>
-    <string name="note_filter_support">(^-^) ご支援いただけると嬉しいです！ https://github.com/Brandontake/Writeon</string>
+    <string name="note_filter_support">%1$s を使ってみませんか？ %2$s</string>
     <string name="notif_channel_pinned_notes">ピン留めしたノート</string>
     <string name="notif_channel_pinned_notes_description">ピン留めしたノートを常時表示します</string>
     <string name="notif_no_content">内容がありません</string>
@@ -468,14 +460,11 @@
     <string name="tag_select_at_least_one">削除するタグを 1 つ以上選択してください</string>
     <string name="tag_still_in_use">タグ「%1$s」は一部のノートで使用中です</string>
     <string name="tagged_note">タグ付きノート</string>
-    <string name="tools_example_text">例: こんにちは！</string>
     <string name="tools_saved_exclaim">保存しました</string>
-    <string name="tools_text_not_updated">テキストは更新されませんでした</string>
-    <string name="tools_text_updated">テキストを更新しました</string>
     <string name="unknown">不明</string>
     <string name="unsaved_changes_message">未保存の変更があります。保存してから移動しますか？</string>
     <string name="unsaved_changes_title">変更を保存しますか？</string>
-    <string name="widget_locked_notice">このノートを表示するには WriteOn を開いてください</string>
+    <string name="widget_locked_notice">このノートを表示するにはメモだけっを開いてください</string>
     <string name="nav_drawer_subtitle">%1$d 件のノート</string>
 
     <!-- Custom Font in Note -->
@@ -550,7 +539,7 @@
 
     <!-- WebDAV バックアップ / 復元の失敗メッセージ。 -->
     <string name="cloud_webdav_redirect_refused">サーバーがリクエストをリダイレクトしました。WebDAV バックアップはリダイレクトを追跡しません。設定のアドレスを確認してください。</string>
-    <string name="cloud_restore_too_large">サーバー上のファイルが大きすぎるため、WriteOn のバックアップではありません。何も復元されていません。</string>
+    <string name="cloud_restore_too_large">サーバー上のファイルが大きすぎるため、メモだけっのバックアップではありません。何も復元されていません。</string>
     <string name="cloud_restore_no_space">バックアップをダウンロードする空き容量が不足しています。何も復元されていません。</string>
 
     <!-- ロック画面のアクセシビリティ (UX-03): パターングリッドは Canvas 描画なので、読み上げが

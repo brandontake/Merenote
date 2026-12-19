@@ -76,7 +76,6 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import com.ezpnix.writeon.R
-import com.ezpnix.writeon.core.constant.DatabaseConst
 import com.ezpnix.writeon.core.util.BackupArchiveCrypto
 import com.ezpnix.writeon.core.util.RestoreSnapshots
 import com.ezpnix.writeon.presentation.screens.edit.components.CustomTextField
@@ -1137,7 +1136,7 @@ fun CloudScreen(navController: NavController, settingsViewModel: SettingsViewMod
                             showBackupPasswordPrompt = true
                         } else {
                             backupEncryptionForcedByVault = false
-                            exportBackupLauncher.launch("${DatabaseConst.NOTES_DATABASE_BACKUP_NAME}-${currentDateTime()}.zip")
+                            exportBackupLauncher.launch("${context.getString(R.string.app_name)}-${currentDateTime()}.zip")
                         }
                     }
                 },
@@ -1312,7 +1311,7 @@ fun CloudScreen(navController: NavController, settingsViewModel: SettingsViewMod
                         // the password instead of making the user pick the file a second time.
                         settingsViewModel.onExportBackup(retryUri, context)
                     } else {
-                        exportBackupLauncher.launch("${DatabaseConst.NOTES_DATABASE_BACKUP_NAME}-${currentDateTime()}.zip")
+                        exportBackupLauncher.launch("${context.getString(R.string.app_name)}-${currentDateTime()}.zip")
                     }
                 }
                 backupEncryptionForcedByVault = false

@@ -1,4 +1,4 @@
-// WriteOn 2.1 Settings
+// Merenote Gradle settings
 pluginManagement {
     repositories {
         google {
@@ -27,6 +27,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "WriteOn"
+rootProject.name = "Merenote"
 include(":app")
  

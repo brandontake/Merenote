@@ -47,6 +47,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
@@ -182,7 +183,7 @@ internal fun exportCaptureScale(
  *
  * The layout follows the app's Material 3 surfaces: a surfaceContainerLow backdrop, a surface card
  * with the user's corner radius, the note title and date at the top, the rendered note in the middle
- * and the WriteOn signature at the bottom. The note keeps the font size from Settings. The content
+ * and the app signature at the bottom. The note keeps the font size from Settings. The content
  * is laid out at its natural height, so a long note produces one tall picture; the host lowers the
  * density when that picture would exceed the memory budget. [onCaptured] is invoked once, after
  * [CAPTURE_FRAMES] frames have been drawn.
@@ -297,7 +298,7 @@ fun NoteImageCapture(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "WriteOn",
+                    text = stringResource(R.string.app_name),
                     fontSize = footerSize.sp,
                     fontWeight = FontWeight.SemiBold,
                     fontFamily = customFont,
@@ -617,7 +618,7 @@ fun NoteImageSaveHost(
  */
 object NoteImageSaver {
 
-    private const val RELATIVE_DIR = "Pictures/WriteOn"
+    private const val RELATIVE_DIR = "Pictures/Merenote"
     private const val MIME_TYPE = "image/webp"
 
     /** A file name stem derived from the note title, safe for the file system. */

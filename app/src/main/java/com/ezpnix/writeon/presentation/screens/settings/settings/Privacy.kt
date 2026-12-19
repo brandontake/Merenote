@@ -44,7 +44,6 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.ezpnix.writeon.R
-import com.ezpnix.writeon.core.constant.DatabaseConst
 import com.ezpnix.writeon.presentation.lock.BiometricAvailability
 import com.ezpnix.writeon.presentation.lock.PatternSetupDialog
 import com.ezpnix.writeon.presentation.lock.PatternVerifyDialog
@@ -359,7 +358,7 @@ fun PrivacyScreen(navController: NavController, settingsViewModel: SettingsViewM
                         settingsViewModel.onExportBackup(retryUri, context)
                     } else {
                         exportBackupLauncher.launch(
-                            "${DatabaseConst.NOTES_DATABASE_BACKUP_NAME}-${currentDateTime()}.zip"
+                            "${context.getString(R.string.app_name)}-${currentDateTime()}.zip"
                         )
                     }
                 }

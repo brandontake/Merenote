@@ -1,6 +1,5 @@
 package com.ezpnix.writeon.presentation.screens.settings.settings
 
-import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,23 +11,16 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Sort
-import androidx.compose.material.icons.rounded.Architecture
-import androidx.compose.material.icons.rounded.AutoFixHigh
 import androidx.compose.material.icons.rounded.Calculate
-import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Style
-import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material.icons.rounded.Title
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -37,11 +29,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.ezpnix.writeon.BuildConfig
 import com.ezpnix.writeon.R
@@ -53,20 +42,9 @@ import com.ezpnix.writeon.presentation.screens.settings.widgets.SettingsBox
 
 @Composable
 fun ToolsScreen(navController: NavController, settingsViewModel: SettingsViewModel) {
-    val context = LocalContext.current
-    val greetingSaved = stringResource(R.string.tools_text_updated)
-    val greetingNotSaved = stringResource(R.string.tools_text_not_updated)
     LaunchedEffect(Unit) { settingsViewModel.refreshNotes() }
-    var showSearchDialog by remember { mutableStateOf(false) }
     var showSortByDialog by remember { mutableStateOf(false) }
-    // UX-12: the input starts from the saved greeting, not from the default subtitle, so opening
-    // the dialog and pressing Save no longer overwrites a custom greeting with "Simple Notepad".
-    val savedPlaceholder by settingsViewModel.dynamicPlaceholder.collectAsStateWithLifecycle()
-    var dynamicPlaceholderInput by remember { mutableStateOf(savedPlaceholder) }
-    LaunchedEffect(showSearchDialog) {
-        if (showSearchDialog) dynamicPlaceholderInput = savedPlaceholder
-    }
-    
+
     if (showSortByDialog) {
         val currentSortBy = settingsViewModel.settings.value.sortBy
         AlertDialog(
@@ -171,24 +149,6 @@ fun ToolsScreen(navController: NavController, settingsViewModel: SettingsViewMod
                 Spacer(modifier = Modifier.height(18.dp))
             }
             item {
-                SettingsBox(
-                    title = stringResource(id = R.string.enter_placeholder),
-                    description = stringResource(id = R.string.enter_placeholder_description),
-                    icon = Icons.Rounded.AutoFixHigh,
-                    actionType = ActionType.CUSTOM,
-                    radius = shapeManager(
-                        radius = settingsViewModel.settings.value.cornerRadius,
-                        isFirst = true,
-                        isLast = true
-                    ),
-                    customAction = {
-                        dynamicPlaceholderInput = savedPlaceholder
-                        showSearchDialog = true
-                    }
-                )
-                Spacer(modifier = Modifier.height(18.dp))
-            }
-            item {
                 // The old Behaviour page was merged here. The four switches are one segmented
                 // card instead of four separate rounded rectangles: first/middle/last corners keep
                 // the block visually attached, and the 18 dp gap separates it from the tools above.
@@ -264,43 +224,6 @@ fun ToolsScreen(navController: NavController, settingsViewModel: SettingsViewMod
                     }
                 )
             }
-        }
-        if (showSearchDialog) {
-            AlertDialog(
-                // UX-12: this used to set the flag back to true, which made the dialog impossible
-                // to close with back or a scrim tap. Dismissing now just closes it.
-                onDismissRequest = { showSearchDialog = false },
-                title = { Text(stringResource(R.string.tools_example_text)) },
-                text = {
-                    TextField(
-                        value = dynamicPlaceholderInput,
-                        onValueChange = { newText ->
-                            dynamicPlaceholderInput = newText
-                        },
-                    )
-                },
-                confirmButton = {
-                    TextButton(onClick = {
-                        settingsViewModel.updatePlaceholder(dynamicPlaceholderInput)
-                        // Saving the greeting no longer navigates to Home: the user stays on Tools
-                        // where they opened the dialog.
-                        showSearchDialog = false
-                        Toast.makeText(context, greetingSaved, Toast.LENGTH_SHORT)
-                            .show()
-                    }) {
-                        Text(stringResource(R.string.action_save))
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = {
-                        showSearchDialog = false
-                        Toast.makeText(context, greetingNotSaved, Toast.LENGTH_SHORT)
-                            .show()
-                    }) {
-                        Text(stringResource(R.string.action_exit))
-                    }
-                }
-            )
         }
     }
 }

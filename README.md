@@ -1,18 +1,16 @@
 <div align="center">
 
-# WriteOn: Simple Notepad ✅
+# Merenote
 A clean, intuitive note-taking app with *Material You* design — open source and privacy-respecting.
 
-[GitHub Releases](https://github.com/Brandontake/Writeon/releases)
-&nbsp;
-[F-Droid](https://f-droid.org/en/packages/com.ezpnix.writeon/)
+[GitHub Releases](https://github.com/brandontake/WriteOn/releases)
 </div>
 
 ---
 
 ## ✨ About
 
-WriteOn is an offline-first notepad for Android. Notes, tags and attachments live in a local Room
+Merenote is an offline-first notepad for Android. Notes, tags and attachments live in a local Room
 database — there is no account, no sync service and no analytics. The interface follows Material 3
 and picks up the wallpaper colours, with optional AMOLED and "extreme AMOLED" themes
 for people who want a true black background.
@@ -87,8 +85,13 @@ Memory is bounded rather than proportional to the note: exporting a note to a pi
 
 ## 📥 Download
 
-- **GitHub Releases:** <https://github.com/Brandontake/Writeon/releases>
-- **F-Droid:** <https://f-droid.org/en/packages/com.ezpnix.writeon/>
+- **GitHub Releases:** <https://github.com/brandontake/WriteOn/releases>
+
+Merenote (`com.brandontake.merenote`) installs alongside the previous app; it does not overwrite it.
+In the previous app, manually export a password-protected backup. Import it in Merenote and verify
+your notes, images, recordings and Vault contents before uninstalling the previous app. Use the
+backup password to import, and your Vault password to unlock Vault notes. A copied database or a
+device-bound automatic backup is not a substitute for a portable export.
 
 Both APK variants have minification and resource shrinking enabled.
 
@@ -109,8 +112,9 @@ To build an Android App Bundle, use `./gradlew bundleRelease`.
 Release signing is required for a real release: create `keystore.properties` in the repository root
 with `storeFile`, `storePassword`, `keyAlias` and `keyPassword`. A release build without that file
 **fails** instead of silently producing a debug-signed APK; pass `-PallowDebugSigning=true` only for a
-deliberately local artifact (its `versionName` gets a `-debugsigned` suffix). The published release is
-signed with the project's upload key (`CN=Brandontake, OU=WriteOn, O=WriteOn`).
+deliberately local artifact (its `versionName` gets a `-debugsigned` suffix). For a configuration
+kept outside the checkout, pass `-PsigningPropertiesFile=/absolute/path/to/keystore.properties`.
+Published Merenote builds use a dedicated release key.
 
 Two things to get right when you create that file:
 
@@ -118,9 +122,9 @@ Two things to get right when you create that file:
   `Properties.load()` folds into the first key name, so `storeFile` comes back `null` and the build dies
   with `path may not be null or empty string. path='null'`. Use `-Encoding ascii`, or write it from an
   editor that saves UTF-8 without a BOM.
-- **`storeFile` is relative to the repository root**, not to `app/`, because `app/build.gradle.kts`
-  resolves it with `rootProject.file(...)`. For a keystore at the repo root, use `writeon-upload.jks`,
-  not `../writeon-upload.jks`.
+- **Use an absolute `storeFile` path** for a keystore outside the checkout. Relative paths are resolved
+  from the repository root, not from `app/` or the directory holding the properties file. On Windows,
+  use forward slashes in the path.
 
 Both `*.jks` and `keystore.properties` are gitignored — keep them that way, and back the keystore up
 somewhere safe. Without it you cannot publish an update that replaces a shipped build.
@@ -184,38 +188,36 @@ See GitHub Releases for historical changes and release assets.
 
 ## 💬 Contact
 
-- *Fork maintainer:* [@Brandontake](https://github.com/Brandontake) — <https://github.com/Brandontake/Writeon>
-- *Upstream author:* [@3zpnix](https://github.com/3zpnix) — <https://github.com/3zpnix/WriteOn> — 3zpnix@proton.me
-- *Upstream Twitter:* [@3zpnix](https://twitter.com/3zpnix)
+- [Project issues](https://github.com/brandontake/WriteOn/issues)
 
 ---
 
-## 🙋 Credits & Fork Notice
+## 🙋 Acknowledgements
 
-WriteOn was created by [@3zpnix](https://github.com/3zpnix) — an electronic engineering university student who makes small open-source apps and games. **This build is maintained by [@Brandontake](https://github.com/Brandontake)**: it is the personal project of a vibecoding beginner who forked the app, adjusted it and improved it purely for their own needs. Upstream authorship is credited in full, here and in the app's About screen.
+Thanks to [the original WriteOn project](https://github.com/3zpnix/WriteOn) and its contributors for the foundation of Merenote.
 
 ---
 
 ## 🙏 Credits & Third-Party Code
 
-WriteOn is built on top of other open-source projects. This section records exactly which parts of them are used.
+Merenote uses the following open-source libraries and Android APIs.
 
 ### App lock (biometric / PIN / pattern)
 - **[AndroidX Biometric](https://developer.android.com/jetpack/androidx/releases/biometric)** (`androidx.biometric:biometric:1.1.0`) — `BiometricPrompt` and `BiometricManager` provide the fingerprint / face prompt and the availability check.
 - **[AndroidX Security-Crypto](https://developer.android.com/jetpack/androidx/releases/security)** (`androidx.security:security-crypto:1.1.0`) — `EncryptedSharedPreferences` + `MasterKey` (AES-256-GCM backed by the Android Keystore) store the PIN / pattern material, so no credential is ever written in plain text.
-- The lock UI and its logic (`LockManager`, `LockGate`, `LockScreen`, `LockSetupScreen`, `PinKeypad`, `PatternGrid`) are written for WriteOn: PBKDF2-HMAC-SHA256 with 600 000 iterations (the current OWASP MASTG floor for this KDF) and a 16-byte random salt, constant-time comparison, a 5-attempt / 30-second lockout and a 20-second re-lock grace period. No third-party lock-screen implementation was copied.
+- The lock UI and its logic (`LockManager`, `LockGate`, `LockScreen`, `LockSetupScreen`, `PinKeypad`, `PatternGrid`) use PBKDF2-HMAC-SHA256 with 600 000 iterations and a 16-byte random salt, constant-time comparison, a 5-attempt / 30-second lockout and a 20-second re-lock grace period.
 
 ### Encrypted notes
 - **Android Keystore** `AES-256-GCM` (`javax.crypto`) seals the title and body of a note with a per-device key before Room writes it to disk. Notes in the vault keep their own password-based ciphertext instead, and are stored untouched.
 - **[AndroidX Room](https://developer.android.com/jetpack/androidx/releases/room)** — the generated DAO is wrapped rather than the schema being changed, so the database version, the migrations and all existing queries stay as they are.
-- **Save as image** uses Jetpack Compose's `GraphicsLayer` capture (`rememberGraphicsLayer` → `toImageBitmap`) plus `MediaStore`, and reuses WriteOn's own Markdown renderer.
+- **Save as image** uses Jetpack Compose's `GraphicsLayer` capture (`rememberGraphicsLayer` → `toImageBitmap`) plus `MediaStore`, and reuses the app's Markdown renderer.
 
 ### Backups
 - A backup is produced by reading the notes back through the decrypting DAO and writing them into a throwaway database, so a restored archive stays readable on any device, not just the one that created it. The optional backup password now uses PBKDF2-HMAC-SHA256 (120,000 iterations) with AES-256-GCM; archives written by 2.0.2 (PBKDF2 at 65,536 with AES-CBC) are still readable.
 - Restoring an archive goes through `core/util/DatabaseRestore.kt`: archive members are resolved against the destination directory with a canonical-path check (rejecting `..` escapes), capped at 64 MiB per member, and the new database is staged, header-verified (`SQLite format 3`), renamed into place and the previous file kept as `.bak`. A failed rename puts the old database back.
 
 ### Predictive back
-- The predictive-back preview itself (`PredictiveBackHost`) is written for WriteOn on top of `androidx.activity.compose.PredictiveBackHandler`, deliberately composed after the navigation host so its callback wins the `OnBackPressedDispatcher` and the toggle can hand plain back behaviour back when switched off.
+- The predictive-back preview (`PredictiveBackHost`) uses `androidx.activity.compose.PredictiveBackHandler`, deliberately composed after the navigation host so its callback wins the `OnBackPressedDispatcher` and the toggle can hand plain back behaviour back when switched off.
 
 ### Security notes
 - Note titles and bodies are encrypted at rest. The note id, the pin flag, timestamps and tags stay in plain text so that ordering, pinning and the tag filter keep working without extra queries.
@@ -225,7 +227,7 @@ WriteOn is built on top of other open-source projects. This section records exac
 ---
 
 ## ⚠️ License
-    WriteOn: Simple Notepad
+    Merenote
 
     Copyright (C)2024 3zpnix
     Modifications Copyright (C)2026 Brandontake

@@ -1,6 +1,6 @@
 <resources>
     <!-- App Info -->
-    <string name="app_name">WriteOn</string>
+    <string name="app_name">Merenote</string>
     <string name="version">App Version</string>
     <string name="build_type">Build Type</string>
     <string name="latest_release">Check Latest Release</string>
@@ -8,15 +8,11 @@
     <string name="android">About Phone</string>
     <string name="android_description">details</string>
     <string name="about">About</string>
-    <string name="description_about">Github • Version •  Email</string>
-    <string name="credits_title">Credits</string>
-    <string name="credits_fork">This fork</string>
-    <string name="credits_upstream">Upstream project</string>
+    <string name="description_about">GitHub • Version</string>
+    <string name="credits_upstream">Thanks to 3zpnix for WriteOn</string>
 
-    <!-- Welcome / Greeting -->
-        <string name="startup">"Help ~ Create ~ Share"</string>
-    <string name="enter_placeholder">Home Greeting</string>
-    <string name="enter_placeholder_description">Input any text to your liking</string>
+    <!-- Empty notes -->
+    <string name="startup">No notes yet</string>
 
     <!-- Notes -->
     <string name="add_note">New Note</string>
@@ -146,10 +142,6 @@
     <string name="predictive_back_description">Preview the previous screen while swiping back</string>
     <string name="homepage">Go Back to Homepage</string>
     <string name="others">Others</string>
-    <string name="support">(✦) WriteOn: Simple Notepad</string>
-    <string name="support_youtube">YouTube</string>
-    <string name="support_github">GitHub</string>
-    <string name="support_kofi">KoFi</string>
     <string name="issue">Issue Feedback</string>
     <string name="issue_description">Suggest features to developer</string>
     <string name="guide">Help &amp; Answers</string>
@@ -165,21 +157,21 @@
     <string name="agree">Agree</string>
     <string name="terms_accept_failed">Could not save your acceptance. Please try again.</string>
     <string name="terms_acceptance_title">1. Acceptance of Terms</string>
-    <string name="terms_acceptance_body">Welcome to WriteOn. By using our application, you agree to these Terms of Service. Please read them carefully.</string>
+    <string name="terms_acceptance_body">Welcome to Merenote. By using our application, you agree to these Terms of Service. Please read them carefully.</string>
     <string name="terms_license_title">2. License in General</string>
-    <string name="terms_license_body">WriteOn is licensed under the **GNU General Public License (GPL) version 3**. This permits you to:\n- Use, modify, and share the application freely.\n- Distribute the application or modified versions, provided you also distribute the source code and retain the GPL license.</string>
+    <string name="terms_license_body">Merenote is licensed under the **GNU General Public License (GPL) version 3**. This permits you to:\n- Use, modify, and share the application freely.\n- Distribute the application or modified versions, provided you also distribute the source code and retain the GPL license.</string>
     <string name="terms_responsibilities_title">3. User Responsibilities</string>
     <string name="terms_responsibilities_body">You are responsible for maintaining the confidentiality of your account information and for all activities under your account.</string>
     <string name="terms_liabilities_title">4. Limitation of Liability</string>
-    <string name="terms_liabilities_body">WriteOn is provided "as is," without any warranties. We do not guarantee that the app will be error-free, secure, or uninterrupted.</string>
+    <string name="terms_liabilities_body">Merenote is provided "as is," without any warranties. We do not guarantee that the app will be error-free, secure, or uninterrupted.</string>
     <string name="terms_warranties_title">5. Disclaimer of Warranties</string>
-    <string name="terms_warranties_body">We are not liable for any damages resulting from your use of WriteOn, including indirect, incidental, or consequential damages.</string>
+    <string name="terms_warranties_body">We are not liable for any damages resulting from your use of Merenote, including indirect, incidental, or consequential damages.</string>
     <string name="terms_changes_title">6. Modification of Terms</string>
     <string name="terms_changes_body">We may update these terms from time to time. The updated terms will be posted in the website, and the effective date will be updated accordingly.</string>
     <string name="terms_privacy_title">7. Privacy Policy</string>
-    <string name="terms_privacy_body">WriteOn does not collect any personal data. For more information, please refer to our Privacy Policy available at</string>
+    <string name="terms_privacy_body">Merenote does not collect any personal data. For more about the project, see %1$s.</string>
     <string name="terms_contact_title">8. Contact Us</string>
-    <string name="terms_contact_body">For any questions about these Terms of Service of WriteOn, please contact us at</string>
+    <string name="terms_contact_body">For questions about these Terms of Service, open an issue on %1$s.</string>
     <string name="terms_effective_date">Effective Date</string>
 
     <!-- Fun -->
@@ -288,8 +280,8 @@
     <string name="webdav2_publish_unverified">The server accepted the upload, but the published file could not be verified as this device\'s backup. It was not recorded as a completed backup; this device\'s archive was kept as a conflict copy instead.</string>
     <string name="cloud_webdav_restore_failed">WebDAV restore failed</string>
     <string name="cloud_credentials_unreadable">The stored WebDAV credentials could not be read. Re-enter them in Settings.</string>
-    <string name="cloud_restore_newer_version">This backup was created by a newer version of WriteOn. Update the app, then restore again.</string>
-    <string name="cloud_restore_incompatible_db">This backup does not match the installed WriteOn database, so it was not restored.</string>
+    <string name="cloud_restore_newer_version">This backup was created by a newer version of Merenote. Update the app, then restore again.</string>
+    <string name="cloud_restore_incompatible_db">This backup does not match the installed Merenote database, so it was not restored.</string>
     <string name="cloud_webdav_settings">WebDAV Settings</string>
     <string name="cloud_work_in_progress">WebDAV transfer in progress…</string>
     <string name="cloud_local_work_in_progress">Backup or restore in progress…</string>
@@ -322,14 +314,14 @@
     <string name="export_successful">Export successful</string>
     <string name="faq_a_auto_backup_files">Automatic backups are kept encrypted in the app\'s private storage and can be restored from Settings → Cloud. Because the encryption key never leaves your device, they are a safety net for this phone - use a WebDAV or local backup to move to a new one</string>
     <string name="faq_a_delete_note">Long-press a note on your home screen to see the available options. You may also discover other hidden features as well such as the swipe to edit/preview note.</string>
-    <string name="faq_a_developer">WriteOn was created by @3zpnix, an electronic engineering university student who creates small open-source apps and games. This build is maintained by @Brandontake, a vibecoding beginner who forked it and improved it for their own needs.</string>
-    <string name="faq_a_feature_requests">Of course! Any feedback or suggestions for improvement are welcome. The developer usually replies within a day or two.</string>
+    <string name="faq_a_developer">Merenote is maintained by @brandontake.</string>
+    <string name="faq_a_feature_requests">Yes. You can suggest improvements through the issue link in Settings.</string>
     <string name="faq_a_lost_data">Often times this happens due to some changes within that involves handling the notes database. To restore it back, use the outdated recovery feature from the previous versions of the app.</string>
     <string name="faq_a_open_source">Yes! You may fork it, modify codes to your liking. There\'s nothing shady—no virus, no forced ads—just a clean, open-source app.</string>
     <string name="faq_a_recover_deleted">Yes, you can now restore them from your recycle bin found in your navigation drawer or quick action menu.</string>
-    <string name="faq_a_report_issue">You can visit the official GitHub page or come chat with the Developer on his social media account(s).</string>
-    <string name="faq_a_update_frequency">The developer usually releases updates every one to two months, depending on how busy the developer is with real life and stuff.</string>
-    <string name="faq_a_what_is_writeon">WriteOn is a simple app for taking notes—nothing special. You can add images and many more.</string>
+    <string name="faq_a_report_issue">Use the issue link in Settings to report a bug on GitHub.</string>
+    <string name="faq_a_update_frequency">Check About → Check Latest Release for updates.</string>
+    <string name="faq_a_what_is_writeon">Merenote is a simple note-taking app that supports images.</string>
     <string name="faq_q_auto_backup_files">Automatic backup files stored?</string>
     <string name="faq_q_delete_note">How do I delete a note?</string>
     <string name="faq_q_developer">Who developed this app?</string>
@@ -339,7 +331,7 @@
     <string name="faq_q_recover_deleted">Can I recover deleted notes?</string>
     <string name="faq_q_report_issue">How do I report an issue or bug?</string>
     <string name="faq_q_update_frequency">How often are updates released?</string>
-    <string name="faq_q_what_is_writeon">What is WriteOn?</string>
+    <string name="faq_q_what_is_writeon">What is Merenote?</string>
     <string name="flashcard_add">Add Flashcard</string>
     <string name="flashcard_answer">Answer</string>
     <string name="flashcard_card_of">Card %1$d of %2$d</string>
@@ -410,7 +402,7 @@
     <string name="nav_tags">Tags</string>
     <string name="nav_untagged">Untagged</string>
     <string name="nav_trash">Trash</string>
-    <string name="note_filter_support">(^-^) Your support would be appreciated! https://github.com/Brandontake/Writeon</string>
+    <string name="note_filter_support">Check out %1$s: %2$s</string>
     <string name="notif_channel_pinned_notes">Pinned Notes</string>
     <string name="notif_channel_pinned_notes_description">Show pinned notes persistently</string>
     <string name="notif_no_content">No content</string>
@@ -464,14 +456,11 @@
     <string name="tag_select_at_least_one">Please select at least one tag to remove</string>
     <string name="tag_still_in_use">Tag \'%1$s\' still in use on some notes</string>
     <string name="tagged_note">Tagged Note</string>
-    <string name="tools_example_text">Example: Hello!</string>
     <string name="tools_saved_exclaim">Saved!</string>
-    <string name="tools_text_not_updated">Text Not Updated!</string>
-    <string name="tools_text_updated">Text Updated!</string>
     <string name="unknown">Unknown</string>
     <string name="unsaved_changes_message">You have unsaved changes. Save before leaving?</string>
     <string name="unsaved_changes_title">Save Changes?</string>
-    <string name="widget_locked_notice">Open WriteOn to view this note</string>
+    <string name="widget_locked_notice">Open Merenote to view this note</string>
     <string name="nav_drawer_subtitle">%1$d notes</string>
 
     <!-- Custom Font in Note -->
@@ -547,7 +536,7 @@
 
     <!-- WebDAV backup / restore failure messages. -->
     <string name="cloud_webdav_redirect_refused">The server redirected the request. WebDAV backups are never followed through a redirect — check the address in Settings.</string>
-    <string name="cloud_restore_too_large">The file on the server is too large to be a WriteOn backup; nothing was restored.</string>
+    <string name="cloud_restore_too_large">The file on the server is too large to be a Merenote backup; nothing was restored.</string>
     <string name="cloud_restore_no_space">Not enough free storage to download the backup; nothing was restored.</string>
 
     <!-- Lock accessibility (UX-03): the pattern grid is drawn on a Canvas, so these labels are the

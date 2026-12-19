@@ -119,7 +119,7 @@ class MainActivity : AppCompatActivity() {
         // start load the one from the notification).
         val noteId = intent?.getIntExtra(NoteNotificationManager.EXTRA_NOTE_ID, -1) ?: -1
         if (noteId > 0) intent?.removeExtra(NoteNotificationManager.EXTRA_NOTE_ID)
-        val isNewNoteShortcut = intent?.action == "com.ezpnix.writeon.action.NEW_NOTE" ||
+        val isNewNoteShortcut = intent?.action == "com.brandontake.merenote.action.NEW_NOTE" ||
                 intent?.getBooleanExtra("new_note", false) == true
 
         // A share that starts the process: park the payload and land straight in the editor. The

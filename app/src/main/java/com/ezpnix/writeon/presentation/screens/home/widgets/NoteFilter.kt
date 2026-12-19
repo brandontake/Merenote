@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.ezpnix.writeon.R
+import com.ezpnix.writeon.core.constant.ConnectionConst
 import com.ezpnix.writeon.domain.model.Note
 import com.ezpnix.writeon.presentation.navigation.NavRoutes
 import com.ezpnix.writeon.presentation.screens.home.viewmodel.HomeViewModel
@@ -248,7 +249,15 @@ fun EmptyRightButton(
 
     Button(
         onClick = {
-            clipboardManager.setText(AnnotatedString(context.getString(R.string.note_filter_support)))
+            clipboardManager.setText(
+                AnnotatedString(
+                    context.getString(
+                        R.string.note_filter_support,
+                        context.getString(R.string.app_name),
+                        ConnectionConst.GITHUB
+                    )
+                )
+            )
             Toast.makeText(context, context.getString(R.string.msg_link_copied), Toast.LENGTH_SHORT).show()
         },
         shape = shape,

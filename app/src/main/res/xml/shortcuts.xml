@@ -7,8 +7,8 @@
         android:shortcutShortLabel="@string/shortcut_new_note_short"
         android:shortcutLongLabel="@string/shortcut_new_note_long">
         <intent
-            android:action="com.ezpnix.writeon.action.NEW_NOTE"
-            android:targetPackage="com.ezpnix.writeon"
+            android:action="com.brandontake.merenote.action.NEW_NOTE"
+            android:targetPackage="com.brandontake.merenote"
             android:targetClass="com.ezpnix.writeon.presentation.MainActivity">
             <extra android:name="new_note" android:value="true" />
         </intent>

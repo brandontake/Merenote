@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Rebuilt from the last resource merge after an accidental re-encoding damaged this file. -->
 <resources xmlns:tools="http://schemas.android.com/tools" xmlns:android="http://schemas.android.com/apk/res/android">
-    <string name="app_name">WriteOn</string>
+    <string name="app_name">便签而已</string>
     <string name="version">应用版本</string>
     <string name="build_type">构建类型</string>
     <string name="latest_release">检查最新版本</string>
@@ -9,13 +9,9 @@
     <string name="android">关于手机</string>
     <string name="android_description">详情</string>
     <string name="about">关于</string>
-    <string name="description_about">GitHub • 版本 • 邮箱</string>
-    <string name="credits_title">致谢</string>
-    <string name="credits_fork">本分支</string>
-    <string name="credits_upstream">上游项目</string>
-    <string name="startup">“帮助 ~ 创作 ~ 分享”</string>
-    <string name="enter_placeholder">首页问候语</string>
-    <string name="enter_placeholder_description">输入你喜欢的任意文字</string>
+    <string name="description_about">GitHub • 版本</string>
+    <string name="credits_upstream">感谢 3zpnix 开发 WriteOn</string>
+    <string name="startup">还没有笔记</string>
     <string name="add_note">新建笔记</string>
     <string name="new_note">创建</string>
     <string name="created_time">笔记创建时间</string>
@@ -115,10 +111,6 @@
     <string name="predictive_back_description">侧滑返回时预览上一页面的过渡动画</string>
     <string name="homepage">返回首页</string>
     <string name="others">其他</string>
-    <string name="support">（✦）WriteOn：简易记事本</string>
-    <string name="support_youtube">YouTube</string>
-    <string name="support_github">GitHub</string>
-    <string name="support_kofi">KoFi</string>
     <string name="issue">问题反馈</string>
     <string name="issue_description">向开发者提建议</string>
     <string name="guide">帮助与解答</string>
@@ -131,21 +123,21 @@
     <string name="agree">同意</string>
     <string name="terms_accept_failed">无法保存同意状态，请重试。</string>
     <string name="terms_acceptance_title">1. 条款的接受</string>
-    <string name="terms_acceptance_body">欢迎使用 WriteOn。使用本应用即表示您同意以下服务条款，请仔细阅读。</string>
+    <string name="terms_acceptance_body">欢迎使用便签而已。使用本应用即表示您同意以下服务条款，请仔细阅读。</string>
     <string name="terms_license_title">2. 通用许可</string>
-    <string name="terms_license_body">WriteOn 采用 **GNU 通用公共许可证（GPL）第 3 版** 授权。您可据此：\n- 自由使用、修改和分享本应用。\n- 分发本应用或其修改版本，前提是您同时分发源代码并保留 GPL 许可。</string>
+    <string name="terms_license_body">便签而已采用 **GNU 通用公共许可证（GPL）第 3 版** 授权。您可据此：\n- 自由使用、修改和分享本应用。\n- 分发本应用或其修改版本，前提是您同时分发源代码并保留 GPL 许可。</string>
     <string name="terms_responsibilities_title">3. 用户责任</string>
     <string name="terms_responsibilities_body">您有责任保管好账户信息的机密性，并对账户下发生的一切活动负责。</string>
     <string name="terms_liabilities_title">4. 责任限制</string>
-    <string name="terms_liabilities_body">WriteOn 按“现状”提供，不附带任何保证。我们不保证本应用无错误、安全或不中断。</string>
+    <string name="terms_liabilities_body">便签而已按“现状”提供，不附带任何保证。我们不保证本应用无错误、安全或不中断。</string>
     <string name="terms_warranties_title">5. 保证免责声明</string>
-    <string name="terms_warranties_body">对于因使用 WriteOn 而产生的任何损害，包括间接、附带或后果性损害，我们概不负责。</string>
+    <string name="terms_warranties_body">对于因使用便签而已而产生的任何损害，包括间接、附带或后果性损害，我们概不负责。</string>
     <string name="terms_changes_title">6. 条款的修改</string>
     <string name="terms_changes_body">我们可能会不时更新这些条款。更新后的条款将发布在网站上，生效日期也会相应更新。</string>
     <string name="terms_privacy_title">7. 隐私政策</string>
-    <string name="terms_privacy_body">WriteOn 不收集任何个人数据。更多信息请参阅我们的隐私政策，网址：</string>
+    <string name="terms_privacy_body">便签而已不收集任何个人数据。有关本项目的更多信息，请访问 %1$s。</string>
     <string name="terms_contact_title">8. 联系我们</string>
-    <string name="terms_contact_body">如对本服务条款有任何疑问，请通过以下方式联系我们：</string>
+    <string name="terms_contact_body">如对本服务条款有疑问，请在 %1$s 提交问题。</string>
     <string name="terms_effective_date">生效日期</string>
     <string name="announcements">✦ 开源许可</string>
     <string name="privacy">隐私</string>
@@ -250,8 +242,8 @@
     <string name="webdav2_publish_unverified">服务器已接受上传，但无法确认发布后的文件就是本设备的备份，因此没有将其记为备份成功；本机归档已另存为冲突副本。</string>
     <string name="cloud_webdav_restore_failed">WebDAV 恢复失败</string>
     <string name="cloud_credentials_unreadable">无法读取已保存的 WebDAV 凭据，请在设置中重新输入。</string>
-    <string name="cloud_restore_newer_version">该备份由更高版本的 WriteOn 创建，请先升级应用再恢复。</string>
-    <string name="cloud_restore_incompatible_db">备份与当前安装的 WriteOn 数据库不匹配，已拒绝恢复。</string>
+    <string name="cloud_restore_newer_version">该备份由更高版本的便签而已创建，请先升级应用再恢复。</string>
+    <string name="cloud_restore_incompatible_db">备份与当前安装的便签而已数据库不匹配，已拒绝恢复。</string>
     <string name="cloud_webdav_settings">WebDAV 设置</string>
     <string name="cloud_work_in_progress">WebDAV 传输进行中…</string>
     <string name="cloud_local_work_in_progress">备份或恢复进行中…</string>
@@ -284,14 +276,14 @@
     <string name="export_successful">导出成功</string>
     <string name="faq_a_auto_backup_files">自动备份以加密形式保存在应用私有存储中，可在 设置 → 云端 恢复。由于加密密钥永不离开你的设备，它们只是本机的保险；换新手机请使用 WebDAV 或本地备份。</string>
     <string name="faq_a_delete_note">在首页长按一条笔记即可看到可用选项。你还能发现其他隐藏功能，例如左右滑动来编辑/预览笔记。</string>
-    <string name="faq_a_developer">WriteOn 由 @3zpnix 创作——一名喜欢制作小型开源应用与游戏的电子工程专业大学生。本版本由 @Brandontake 维护，这是一名 vibecoding 初学者，为自身需求 fork 并加以改进。</string>
-    <string name="faq_a_feature_requests">当然！欢迎任何反馈或改进建议。开发者通常会在一两天内回复。</string>
+    <string name="faq_a_developer">便签而已由 @brandontake 维护。</string>
+    <string name="faq_a_feature_requests">可以。欢迎通过设置中的问题反馈入口提出改进建议。</string>
     <string name="faq_a_lost_data">这种情况通常是由笔记数据库处理方式的改动引起的。要恢复数据，请使用旧版本应用中的恢复功能。</string>
     <string name="faq_a_open_source">是的！你可以随意 fork 并修改代码。这里没有任何见不得人的东西——没有病毒，没有强制广告——只有一款干净的开源应用。</string>
     <string name="faq_a_recover_deleted">可以，你可以在侧边栏或快捷操作菜单中的回收站里恢复它们。</string>
-    <string name="faq_a_report_issue">你可以访问官方 GitHub 页面，或在开发者的社交媒体账号上与他交流。</string>
-    <string name="faq_a_update_frequency">开发者通常一到两个月发布一次更新，具体取决于开发者在现实生活中的忙碌程度。</string>
-    <string name="faq_a_what_is_writeon">WriteOn 是一款简单的记事应用——没什么特别之处。你可以插入图片以及更多内容。</string>
+    <string name="faq_a_report_issue">请通过设置中的问题反馈入口在 GitHub 上报告问题。</string>
+    <string name="faq_a_update_frequency">请前往“关于”中的“检查最新版本”查看更新。</string>
+    <string name="faq_a_what_is_writeon">便签而已是一款支持插入图片的简洁笔记应用。</string>
     <string name="faq_q_auto_backup_files">自动备份文件存放在哪里？</string>
     <string name="faq_q_delete_note">如何删除一条笔记？</string>
     <string name="faq_q_developer">这款应用是谁开发的？</string>
@@ -301,7 +293,7 @@
     <string name="faq_q_recover_deleted">删除的笔记可以恢复吗？</string>
     <string name="faq_q_report_issue">如何报告问题或错误？</string>
     <string name="faq_q_update_frequency">多久更新一次？</string>
-    <string name="faq_q_what_is_writeon">WriteOn 是什么？</string>
+    <string name="faq_q_what_is_writeon">便签而已是什么？</string>
     <string name="flashcard_add">添加单词卡</string>
     <string name="flashcard_answer">答案</string>
     <string name="flashcard_card_of">第 %1$d / %2$d 张</string>
@@ -372,7 +364,7 @@
     <string name="nav_tags">标签</string>
     <string name="nav_untagged">未添加标签</string>
     <string name="nav_trash">回收站</string>
-    <string name="note_filter_support">(^-^) 感谢你的支持！https://github.com/Brandontake/Writeon</string>
+    <string name="note_filter_support">试试%1$s：%2$s</string>
     <string name="notif_channel_pinned_notes">置顶笔记</string>
     <string name="notif_channel_pinned_notes_description">持续显示置顶的笔记</string>
     <string name="notif_no_content">无内容</string>
@@ -426,14 +418,11 @@
     <string name="tag_select_at_least_one">请至少选择一个要移除的标签</string>
     <string name="tag_still_in_use">标签“%1$s”仍在部分笔记中使用</string>
     <string name="tagged_note">带标签的笔记</string>
-    <string name="tools_example_text">示例：你好！</string>
     <string name="tools_saved_exclaim">已保存！</string>
-    <string name="tools_text_not_updated">文本未更新！</string>
-    <string name="tools_text_updated">文本已更新！</string>
     <string name="unknown">未知</string>
     <string name="unsaved_changes_message">你有未保存的更改。离开前要保存吗？</string>
     <string name="unsaved_changes_title">保存更改？</string>
-    <string name="widget_locked_notice">打开 WriteOn 查看此笔记</string>
+    <string name="widget_locked_notice">打开便签而已查看此笔记</string>
     <string name="nav_drawer_subtitle">%1$d 篇笔记</string>
 
     <!-- Custom Font in Note -->
@@ -506,7 +495,7 @@
 
     <!-- WebDAV 备份 / 恢复失败提示。 -->
     <string name="cloud_webdav_redirect_refused">服务器重定向了请求。WebDAV 备份不会跟随重定向，请在设置中检查地址。</string>
-    <string name="cloud_restore_too_large">服务器上的文件过大，不可能是一个 WriteOn 备份；未恢复任何内容。</string>
+    <string name="cloud_restore_too_large">服务器上的文件过大，不可能是一个便签而已备份；未恢复任何内容。</string>
     <string name="cloud_restore_no_space">可用存储空间不足，无法下载备份；未恢复任何内容。</string>
 
     <!-- 锁屏无障碍（UX-03）：图案格是 Canvas 绘制的，读屏只能依靠这些标签描述和操作圆点；

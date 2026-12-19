@@ -184,9 +184,6 @@ fun HomeView(
     val snackbar = LocalAppSnackbar.current
     val trashedMessage = stringResource(R.string.msg_note_moved_to_trash)
     val undoLabel = stringResource(R.string.cd_undo)
-    // UX-12: the greeting configured from Settings > Tools is shown under the app title. It was a
-    // stored setting that nothing read, so the tool never changed anything on this screen.
-    val greeting by settingsModel.dynamicPlaceholder.collectAsStateWithLifecycle()
     var showDimBackground by rememberSaveable { mutableStateOf(false) }
     var fabExpanded by rememberSaveable { mutableStateOf(false) }
     // Long-pressing a tag opens a multi-select delete dialog. The value is the tag that was
@@ -482,7 +479,6 @@ fun HomeView(
                         ) {
                             HomeViewTopBarWithSearch(
                                 query = viewModel.searchQuery.value,
-                                subtitle = greeting,
                                 onQueryChange = ::setFeedQuery,
                                 onClearClick = { setFeedQuery("") },
                                 onSettingsClick = onSettingsClicked,
@@ -947,7 +943,6 @@ fun DrawerItem(
 @Composable
 fun HomeViewTopBarWithSearch(
     query: String,
-    subtitle: String = "",
     onQueryChange: (String) -> Unit,
     onClearClick: () -> Unit,
     onSettingsClick: () -> Unit,
@@ -1010,8 +1005,6 @@ fun HomeViewTopBarWithSearch(
                         contentDescription = stringResource(R.string.open_drawer)
                     )
                 }
-                // The title + optional greeting stay in one weighted column so the settings and menu
-                // buttons remain pinned to the edges; a blank greeting costs no height at all.
                 Column(
                     modifier = Modifier.weight(1f),
                     horizontalAlignment = Alignment.CenterHorizontally
@@ -1021,15 +1014,6 @@ fun HomeViewTopBarWithSearch(
                         style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onBackground
                     )
-                    if (subtitle.isNotBlank()) {
-                        Text(
-                            text = subtitle,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
                 }
                 IconButton(onClick = { onSettingsClick() }) {
                     Icon(
