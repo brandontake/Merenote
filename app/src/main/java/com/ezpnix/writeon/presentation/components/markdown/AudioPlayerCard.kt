@@ -26,6 +26,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -37,10 +38,11 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -78,6 +80,7 @@ private fun nextSpeed(current: Float): Float {
     return options[if (index < 0) options.indexOf(1f) else (index + 1) % options.size]
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AudioPlayerCard(
     audioUri: String,
@@ -148,11 +151,17 @@ fun AudioPlayerCard(
         .ifBlank { caption.orEmpty().trim() }
         .ifBlank { stringResource(R.string.audio_recording_label) }
 
-
-    // While the thumb is held the card must show the finger position, not the position the ticker
-    // reports - otherwise every 250 ms update would yank the thumb back under the finger.
-    var dragging by remember { mutableStateOf(false) }
-    var dragValue by remember { mutableFloatStateOf(0f) }
+    val seekEnabled = isCurrent && durationMs > 0
+    val scrubber = rememberSliderState(value = progress)
+    val isScrubbing = seekEnabled && scrubber.isDragging
+    val displayedPositionMs = if (isScrubbing) (durationMs * scrubber.value).toInt() else currentPositionMs
+    // Playback ticks must not move the thumb under the user's finger.
+    SideEffect {
+        if (!isScrubbing) scrubber.value = progress
+    }
+    val scrubberColors = SliderDefaults.colors(
+        inactiveTrackColor = MaterialTheme.colorScheme.secondaryContainer
+    )
     var showMenu by remember { mutableStateOf(false) }
     var showRename by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
@@ -266,7 +275,7 @@ fun AudioPlayerCard(
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = if (durationMs > 0) {
-                            "${formatTime(currentPositionMs)} / ${formatTime(durationMs)}"
+                            "${formatTime(displayedPositionMs)} / ${formatTime(durationMs)}"
                         } else {
                             formatTime(currentPositionMs)
                         },
@@ -282,27 +291,25 @@ fun AudioPlayerCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Slider(
-                        value = if (dragging) dragValue else progress,
-                        onValueChange = {
-                            dragging = true
-                            dragValue = it
-                        },
+                        state = scrubber,
+                        onValueChange = { scrubber.value = it },
                         onValueChangeFinished = {
-                            GlobalAudioPlayer.seekTo(dragValue)
-                            dragging = false
+                            if (GlobalAudioPlayer.currentPlayingPath == playableUri && seekEnabled) {
+                                GlobalAudioPlayer.seekTo(scrubber.value)
+                            }
                         },
-                        enabled = isCurrent && durationMs > 0,
-                        modifier = Modifier
-                            .weight(1f)
-                            // A 28dp-tall track is a 28dp touch target; Material's 48dp minimum is
-                            // restored here so the seek bar can be found and dragged without
-                            // precision aiming. The track itself stays centred and thin.
-                            .heightIn(min = 48.dp),
-                        colors = SliderDefaults.colors(
-                            thumbColor = MaterialTheme.colorScheme.primary,
-                            activeTrackColor = MaterialTheme.colorScheme.primary,
-                            inactiveTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                        )
+                        enabled = seekEnabled,
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                        colors = scrubberColors,
+                        track = { state ->
+                            SliderDefaults.Track(
+                                sliderState = state,
+                                trackCornerSize = 6.dp,
+                                modifier = Modifier.height(12.dp),
+                                colors = scrubberColors,
+                                enabled = seekEnabled
+                            )
+                        }
                     )
 
                     TextButton(

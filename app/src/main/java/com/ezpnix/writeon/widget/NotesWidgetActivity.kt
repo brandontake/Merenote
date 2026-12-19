@@ -69,7 +69,7 @@ class NotesWidgetActivity : ComponentActivity() {
                     // a locked app still ran a full decrypt of the library to feed a list nobody
                     // could see. LockManager cancels the collectors on lock, and this effect runs
                     // again when the gate reopens.
-                    LaunchedEffect(Unit) { noteUseCase.observe() }
+                    LaunchedEffect(Unit) { noteUseCase.observeFullList() }
 
                     NotesScaffold(
                         topBar = {

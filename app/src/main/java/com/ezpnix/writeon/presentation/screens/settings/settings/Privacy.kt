@@ -35,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
@@ -63,6 +64,7 @@ import java.time.format.DateTimeFormatter
 @Composable
 fun PrivacyScreen(navController: NavController, settingsViewModel: SettingsViewModel) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val lockManager = rememberLockManager()
     val locked by lockManager.isLocked.collectAsStateWithLifecycle()
     val biometricLockEnabled by lockManager.biometricEnabled.collectAsStateWithLifecycle()
@@ -148,7 +150,7 @@ fun PrivacyScreen(navController: NavController, settingsViewModel: SettingsViewM
                                 !pinLockEnabled && !patternLockEnabled -> {
                                     Toast.makeText(
                                         context,
-                                        context.getString(R.string.lock_biometric_requires_credential),
+                                        resources.getString(R.string.lock_biometric_requires_credential),
                                         Toast.LENGTH_LONG,
                                     ).show()
                                 }
@@ -157,7 +159,7 @@ fun PrivacyScreen(navController: NavController, settingsViewModel: SettingsViewM
                                     lockManager.setBiometricEnabled(true)
                                     Toast.makeText(
                                         context,
-                                        context.getString(R.string.lock_biometric_enabled),
+                                        resources.getString(R.string.lock_biometric_enabled),
                                         Toast.LENGTH_SHORT,
                                     ).show()
                                 }
@@ -165,7 +167,7 @@ fun PrivacyScreen(navController: NavController, settingsViewModel: SettingsViewM
                                 availability == BiometricAvailability.TRANSIENT_ERROR -> {
                                     Toast.makeText(
                                         context,
-                                        context.getString(R.string.lock2_biometric_retry),
+                                        resources.getString(R.string.lock2_biometric_retry),
                                         Toast.LENGTH_LONG,
                                     ).show()
                                 }
@@ -173,14 +175,14 @@ fun PrivacyScreen(navController: NavController, settingsViewModel: SettingsViewM
                                 else -> {
                                     Toast.makeText(
                                         context,
-                                        context.getString(R.string.lock_biometric_unavailable),
+                                        resources.getString(R.string.lock_biometric_unavailable),
                                         Toast.LENGTH_SHORT,
                                     ).show()
                                 }
                             }
                         } else {
                             lockManager.setBiometricEnabled(false)
-                            Toast.makeText(context, context.getString(R.string.lock_biometric_disabled), Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, resources.getString(R.string.lock_biometric_disabled), Toast.LENGTH_SHORT).show()
                         }
                     }
                 )
@@ -231,9 +233,9 @@ fun PrivacyScreen(navController: NavController, settingsViewModel: SettingsViewM
                     switchEnabled = { isEnabled ->
                         settingsViewModel.update(settingsViewModel.settings.value.copy(screenProtection = isEnabled))
                         val message = if (isEnabled) {
-                            context.getString(R.string.privacy_screen_protected)
+                            resources.getString(R.string.privacy_screen_protected)
                         } else {
-                            context.getString(R.string.privacy_screen_unprotected)
+                            resources.getString(R.string.privacy_screen_unprotected)
                         }
                         Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
                     }
@@ -250,9 +252,9 @@ fun PrivacyScreen(navController: NavController, settingsViewModel: SettingsViewM
                     switchEnabled = { isEnabled ->
                         settingsViewModel.update(settingsViewModel.settings.value.copy(encryptBackup = isEnabled))
                         val message = if (isEnabled) {
-                            context.getString(R.string.privacy_db_encryption_enabled)
+                            resources.getString(R.string.privacy_db_encryption_enabled)
                         } else {
-                            context.getString(R.string.privacy_db_encryption_disabled)
+                            resources.getString(R.string.privacy_db_encryption_disabled)
                         }
                         Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
                     }
@@ -280,7 +282,7 @@ fun PrivacyScreen(navController: NavController, settingsViewModel: SettingsViewM
             onDismiss = { showPinSetup = false },
             onEnabled = {
                 showPinSetup = false
-                Toast.makeText(context, context.getString(R.string.lock_pin_enabled), Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, resources.getString(R.string.lock_pin_enabled), Toast.LENGTH_SHORT).show()
             }
         )
     }
@@ -296,7 +298,7 @@ fun PrivacyScreen(navController: NavController, settingsViewModel: SettingsViewM
                 val biometricCleared = lockManager.clearPin()
                 Toast.makeText(
                     context,
-                    context.getString(
+                    resources.getString(
                         if (biometricCleared) {
                             R.string.lock2_pin_disabled_biometric_cleared
                         } else {
@@ -314,7 +316,7 @@ fun PrivacyScreen(navController: NavController, settingsViewModel: SettingsViewM
             onDismiss = { showPatternSetup = false },
             onEnabled = {
                 showPatternSetup = false
-                Toast.makeText(context, context.getString(R.string.lock_pattern_enabled), Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, resources.getString(R.string.lock_pattern_enabled), Toast.LENGTH_SHORT).show()
             }
         )
     }
@@ -327,7 +329,7 @@ fun PrivacyScreen(navController: NavController, settingsViewModel: SettingsViewM
                 val biometricCleared = lockManager.clearPattern()
                 Toast.makeText(
                     context,
-                    context.getString(
+                    resources.getString(
                         if (biometricCleared) {
                             R.string.lock2_pattern_disabled_biometric_cleared
                         } else {

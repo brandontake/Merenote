@@ -54,6 +54,45 @@ class DecryptFailureRegistryTest {
     }
 
     @Test
+    fun `mergePage retains failures from other loaded pages and replaces current page status`() {
+        DecryptFailureRegistry.mergePage(
+            DecryptFailureRegistry.SCOPE_ACTIVE,
+            rowIds = setOf(1, 2),
+            failedIds = setOf(1),
+        )
+        DecryptFailureRegistry.mergePage(
+            DecryptFailureRegistry.SCOPE_ACTIVE,
+            rowIds = setOf(3, 4),
+            failedIds = setOf(4),
+        )
+        assertEquals(setOf(1, 4), DecryptFailureRegistry.failedIds.value)
+
+        // Re-reading page 1 clears its now-readable failure without clearing page 2's failure.
+        DecryptFailureRegistry.mergePage(
+            DecryptFailureRegistry.SCOPE_ACTIVE,
+            rowIds = setOf(1, 2),
+            failedIds = emptySet(),
+        )
+        assertEquals(setOf(4), DecryptFailureRegistry.failedIds.value)
+        assertEquals(1, DecryptFailureRegistry.failedCount.value)
+    }
+
+    @Test
+    fun `replaceScope still removes failures from pages outside refreshed set`() {
+        DecryptFailureRegistry.mergePage(
+            DecryptFailureRegistry.SCOPE_ACTIVE,
+            rowIds = setOf(1, 2),
+            failedIds = setOf(2),
+        )
+        DecryptFailureRegistry.replaceScope(
+            DecryptFailureRegistry.SCOPE_ACTIVE,
+            rowIds = setOf(1),
+            failedIds = emptySet(),
+        )
+        assertTrue(DecryptFailureRegistry.failedIds.value.isEmpty())
+    }
+
+    @Test
     fun `markFailed records a single-row failure and markReadable clears it`() {
         DecryptFailureRegistry.markFailed(7)
 

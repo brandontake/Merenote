@@ -7,7 +7,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
+import androidx.core.net.toUri
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -85,7 +85,7 @@ object NoteNotificationManager {
         val intent = Intent(context, MainActivity::class.java)
             // A distinct data URI and request code keep two notes' PendingIntents apart even when
             // the extra alone would be identical.
-            .setData(Uri.parse("writeon://pinned-note/$noteId"))
+            .setData("writeon://pinned-note/$noteId".toUri())
             .putExtra(EXTRA_NOTE_ID, noteId)
         val pendingIntent = PendingIntent.getActivity(
             context,

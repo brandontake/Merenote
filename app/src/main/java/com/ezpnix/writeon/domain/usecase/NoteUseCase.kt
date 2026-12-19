@@ -5,6 +5,7 @@ import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.ezpnix.writeon.core.attachment.AttachmentDeletionRecovery
 import com.ezpnix.writeon.core.attachment.AttachmentFiles
 import com.ezpnix.writeon.core.attachment.AttachmentIndex
 import com.ezpnix.writeon.core.attachment.AttachmentSyntax
@@ -40,7 +41,9 @@ import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.yield
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
@@ -56,6 +59,13 @@ import javax.inject.Singleton
  * scope, those collectors were never cancelled. A singleton (with an idempotent [observe]) is what
  * makes "the note list" mean one list, one query and one decryption pass per emission.
  */
+internal data class NoteListPage(
+    val notes: List<Note>,
+    val lastRowId: Int,
+    val hasMore: Boolean,
+    val hiddenVaultCount: Int,
+)
+
 @Singleton
 class NoteUseCase @Inject constructor(
     // The domain layer talks to the repository *interface*: a fake implementation is what makes
@@ -119,6 +129,16 @@ class NoteUseCase @Inject constructor(
      */
     private val legacyBackfillAttempted = AtomicBoolean(false)
 
+    /** Duplicate observe() calls can schedule recovery before their observer guard. */
+    private val attachmentRecoveryMutex = Mutex()
+
+    /** Revision for paged consumers; successful repository mutations advance this for reconciliation. */
+    private val notePageRevision = MutableStateFlow(0L)
+    internal val noteListRevision: StateFlow<Long> get() = notePageRevision
+
+    /** Maximum file operations performed per recovery batch. */
+    private val recoveryBatchSize = 256
+
     /**
      * PERF-06: decrypted vault rows, keyed by id and validated against the row's metadata.
      *
@@ -178,6 +198,9 @@ class NoteUseCase @Inject constructor(
      * changes instead of keeping the previous list until some unrelated write.
      */
     private val vaultVisibilityRevision = MutableStateFlow(0)
+    internal val noteVisibilityRevision: StateFlow<Int> get() = vaultVisibilityRevision
+    private var fullListRequested = false
+    private var pagedListRequested = false
 
     /**
      * PERF-06 test seam: how many vault rows were actually decrypted.
@@ -212,6 +235,7 @@ class NoteUseCase @Inject constructor(
     private fun invalidateVaultRow(id: Int) {
         if (id == 0) return
         synchronized(vaultCacheLock) { vaultRowCache.remove(id) }
+        notePageRevision.value += 1
     }
 
     private fun clearVaultRowCache() {
@@ -261,7 +285,7 @@ class NoteUseCase @Inject constructor(
         // `observe()` reads and replaces the collector job references, and every other caller runs
         // it on the main dispatcher. A worker's failure path calls end() from IO, so hop to the
         // injected scope rather than racing those reads from a background thread.
-        RestoreCoordinator.onEnd { coroutineScope.launch { observe() } }
+        RestoreCoordinator.onEnd { coroutineScope.launch { resumeObservation() } }
     }
 
     /**
@@ -273,6 +297,61 @@ class NoteUseCase @Inject constructor(
      * ids are filled once per start - they are not part of the locked note body and survive a lock.
      */
     fun observe() {
+        if (pagedListRequested) {
+            notePageRevision.value += 1
+            prepareForLists()
+            return
+        }
+        fullListRequested = true
+        resumeObservation()
+    }
+
+    fun observeFullList() {
+        pagedListRequested = false
+        fullListRequested = true
+        resumeObservation()
+    }
+
+    fun stopObserving() {
+        fullListRequested = false
+        pagedListRequested = false
+        observeKeysJob?.cancel()
+        observeTagsJob?.cancel()
+        notesSource = null
+        notes = emptyList()
+        tags = emptyList()
+        notePageRevision.value += 1
+    }
+
+    fun resumeObservation() {
+        if (pagedListRequested) {
+            notePageRevision.value += 1
+            prepareForLists()
+            return
+        }
+        if (!fullListRequested || RestoreCoordinator.restoring.value) return
+        if (observeKeysJob?.isActive != true) observeNotes()
+        if (observeTagsJob?.isActive != true) observeTags()
+    }
+
+    fun observePagedLists() {
+        pagedListRequested = true
+        fullListRequested = false
+        observeKeysJob?.cancel()
+        observeTagsJob?.cancel()
+        observeKeysJob = null
+        observeTagsJob = null
+        notesSource = null
+        notes = emptyList()
+        tags = emptyList()
+        prepareForLists()
+    }
+
+    internal val noteListRevisionFlow: StateFlow<Long> get() = notePageRevision
+
+    fun prepareForLists() {
+        // Repair permanent deletes whose row transition committed before a process death.
+        coroutineScope.launch(Dispatchers.IO) { recoverPendingAttachmentDeletions() }
         // DAT-7: a reload queued by a failed restore must not start collectors into a retry that
         // has already begun (the close-and-swap would then be racing live queries again). The
         // retry's own end() - or the next unlock - is what starts them.
@@ -280,10 +359,6 @@ class NoteUseCase @Inject constructor(
         // SEC-5/SEC-4: independent of the collectors. The sweeps need only the database and the
         // Keystore, and the guard inside makes the repeated calls (every unlock) free.
         sealLegacyBackfillsOnce()
-        val alreadyObserving = observeKeysJob?.isActive == true && observeTagsJob?.isActive == true
-        if (alreadyObserving) return
-        if (observeKeysJob?.isActive != true) observeNotes()
-        if (observeTagsJob?.isActive != true) observeTags()
         coroutineScope.launch { refreshAttachments() }
     }
 
@@ -388,12 +463,61 @@ class NoteUseCase @Inject constructor(
         // unlock path retries a wrong candidate, removes it, then sets the verified one), so no
         // cached decrypt can be trusted across a refresh.
         clearVaultRowCache()
+        notePageRevision.value += 1
         // DAT-02: a collector holding the attachment library/bins re-filters vault rows with the
         // passphrase that just (may have) changed.
         vaultVisibilityRevision.value++
-        observeNotes()
-        observeTags()
+        if (fullListRequested && !RestoreCoordinator.restoring.value) {
+            observeNotes()
+            observeTags()
+        }
     }
+
+    internal fun observeNoteListMetadata() = noteRepository.observeNoteListMetadata()
+
+    internal suspend fun getVaultCiphertextSample(): String? = withContext(Dispatchers.IO) {
+        var afterId = Int.MIN_VALUE
+        while (true) {
+            val rows = noteRepository.getActiveNotesPage(afterId, 50)
+            rows.firstOrNull { it.encrypted && (it.description.isNotBlank() || it.name.isNotBlank()) }
+                ?.let { return@withContext if (it.description.isNotBlank()) it.description else it.name }
+            if (rows.size < 50) return@withContext null
+            afterId = rows.last().id
+        }
+        @Suppress("UNREACHABLE_CODE")
+        null
+    }
+
+    internal suspend fun getActiveNotesPage(afterId: Int, limit: Int, includeVault: Boolean): NoteListPage {
+        val rows = withContext(Dispatchers.IO) { noteRepository.getActiveNotesPage(afterId, limit) }
+        return decryptPage(rows, afterId, limit, includeVault)
+    }
+
+    internal suspend fun getTrashedNotesPage(afterId: Int, limit: Int, includeVault: Boolean): NoteListPage {
+        val rows = withContext(Dispatchers.IO) { noteRepository.getTrashedNotesPage(afterId, limit) }
+        return decryptPage(rows, afterId, limit, includeVault)
+    }
+
+    private suspend fun decryptPage(rows: List<Note>, afterId: Int, limit: Int, includeVault: Boolean): NoteListPage =
+        withContext(Dispatchers.Default) {
+            val visible = rows.mapNotNull { note ->
+                if (!note.encrypted) note
+                else if (!includeVault) null
+                else decryptVaultRow(note).let { (opened, status) ->
+                    if (status != DecryptionResult.SUCCESS) {
+                        DecryptFailureRegistry.markFailed(note.id)
+                        null
+                    } else {
+                        DecryptFailureRegistry.markReadable(note.id)
+                        opened
+                    }
+                }
+            }
+            val failedVaultCount = rows.count {
+                it.encrypted && includeVault && it.id in DecryptFailureRegistry.failedIds.value
+            }
+            NoteListPage(visible, rows.lastOrNull()?.id ?: afterId, rows.size == limit, failedVaultCount)
+        }
 
     /**
      * Fills [AttachmentRegistry] with every id -> path pair.
@@ -500,6 +624,7 @@ class NoteUseCase @Inject constructor(
         // Advance first, before anything else: a decrypt already running on Dispatchers.Default
         // checks this value when it finishes, and it must already see the new generation.
         loadEpoch.advance()
+        notePageRevision.value += 1
         // PERF-06: decrypted vault bodies are plaintext and must go with the rest.
         clearVaultRowCache()
         // UX-06: the signature is only hashes, but it describes the cleared list - keeping it
@@ -521,6 +646,7 @@ class NoteUseCase @Inject constructor(
         hiddenVaultCount = 0
         // Not EMPTY: nothing has been loaded since the lock, and EMPTY would read as "no notes".
         decryptionResult = DecryptionResult.LOADING
+        if (pagedListRequested) notePageRevision.value += 1
     }
 
     /**
@@ -842,6 +968,23 @@ class NoteUseCase @Inject constructor(
 
     fun getAllNotesFlow(): Flow<List<Note>> = getAllNotes()
 
+    /** Decrypts a single keyset page without replacing the global active-note observation. */
+    suspend fun getActiveNotesPage(afterId: Int, limit: Int): List<Note> {
+        val stored = withContext(Dispatchers.IO) { noteRepository.getActiveNotesPage(afterId, limit) }
+        return withContext(Dispatchers.Default) { stored.mapNotNull(::processPageNote) }
+    }
+
+    /** Decrypts a single recycle-bin page without loading unrelated active notes. */
+    suspend fun getTrashedNotesPage(afterId: Int, limit: Int): List<Note> {
+        val stored = withContext(Dispatchers.IO) { noteRepository.getTrashedNotesPage(afterId, limit) }
+        return withContext(Dispatchers.Default) { stored.mapNotNull(::processPageNote) }
+    }
+
+    private fun processPageNote(note: Note): Note? = if (!note.encrypted) note else {
+        val (opened, status) = decryptVaultRow(note)
+        if (status == DecryptionResult.SUCCESS) opened else null
+    }
+
     private fun getAllNotes(): Flow<List<Note>> {
         return noteRepository.getAllNotes()
     }
@@ -914,31 +1057,46 @@ class NoteUseCase @Inject constructor(
         reviveAttachmentIds: List<String> = emptyList(),
         trashAttachmentIds: List<String> = emptyList(),
     ): Int {
-        // No row write for an undecryptable note - the placeholder the editor is showing must
-        // never become the stored body. The editor refuses even earlier (EditViewModel.saveNote)
-        // so the user is told why nothing happened; this is the last line of defence.
         if (refusesUndecryptable(note.id, "save")) return note.id
-        // PERF-11: sealing a vault note is split/base64/AES-GCM over the whole body. The caller's
-        // save scope is Main.immediate (wrapped in NonCancellable), so do the CPU work on Default
-        // and let only the Room call and the returned id stay on the caller's thread.
-        val noteToSave = if (note.encrypted) {
-            withContext(Dispatchers.Default) {
-                encryptNote(note.copy(tags = note.tags.map { it.trim().lowercase() }.distinct()))
-            }
-        } else {
-            note.copy(tags = note.tags.map { it.trim().lowercase() }.distinct())
-        }
-        val savedId = noteRepository.saveNoteWithAttachments(
-            note = noteToSave,
-            upsertAttachments = upsertAttachments,
-            reviveAttachmentIds = reviveAttachmentIds,
-            trashAttachmentIds = trashAttachmentIds,
-        )
-        invalidateVaultRow(note.id)
-        invalidateVaultRow(savedId)
-        return savedId
+        val noteToSave = if (note.encrypted) encryptNote(note) else note
+        return noteRepository.saveNoteWithAttachments(
+            noteToSave,
+            upsertAttachments,
+            reviveAttachmentIds,
+            trashAttachmentIds,
+        ).also { invalidateVaultRow(it) }
     }
 
+    suspend fun saveNoteWithAttachmentState(
+        note: Note,
+        upsertAttachments: List<Attachment>,
+        reviveAttachmentIds: List<String>,
+        trashAttachmentIds: List<String>,
+    ): NoteRepository.AttachmentSaveResult {
+        if (refusesUndecryptable(note.id, "save")) {
+            return NoteRepository.AttachmentSaveResult(note.id, null)
+        }
+        val noteToSave = if (note.encrypted) encryptNote(note) else note
+        return noteRepository.saveNoteWithAttachmentState(
+            noteToSave, upsertAttachments, reviveAttachmentIds, trashAttachmentIds
+        ).also { invalidateVaultRow(it.noteId) }
+    }
+
+    suspend fun restoreSavedAttachmentState(
+        note: Note,
+        prunedAttachmentIds: List<String>,
+        revivedAttachmentIds: List<String>,
+        trashTimestamp: Long?,
+    ) {
+        if (refusesUndecryptable(note.id, "restore")) return
+        noteRepository.restoreSavedAttachmentState(
+            note,
+            prunedAttachmentIds,
+            revivedAttachmentIds,
+            trashTimestamp,
+        )
+        invalidateVaultRow(note.id)
+    }
     suspend fun batchUpdateNotes(notes: List<Note>) {
         // Partition instead of a blanket skip: one unreadable row must not silently cancel the
         // tag/pin changes the caller asked for on every other note.
@@ -1010,23 +1168,21 @@ class NoteUseCase @Inject constructor(
         // slipped between them would put the tag list this read predates back on the row.
         val computedTags = withContext(Dispatchers.IO) {
             NoteBodyEditLock.mutex.withLock {
-                val allNotes = noteRepository.getAllNotes().first()
-                val updatedNotes = allNotes.mapNotNull { note ->
-                    val newTags = note.tags.filterNot { it.trim().lowercase() in wanted }
-                    if (newTags.size != note.tags.size) note to newTags else null
+                val metadata = noteRepository.observeNoteListMetadata().first()
+                val updatedRows = metadata.mapNotNull { row ->
+                    val newTags = row.tags.filterNot { it.trim().lowercase() in wanted }
+                    if (newTags.size != row.tags.size) row.id to newTags else null
                 }
 
                 // One column per note: deleting tags from the tag manager must not overwrite a note
                 // body from the stale snapshot this function just read.
-                updatedNotes.forEach { (note, newTags) ->
-                    noteRepository.updateTags(note.id, newTags)
-                    // REG-03: same reason as setTags - the row's cached Note still holds the old tags.
-                    invalidateVaultRow(note.id)
+                updatedRows.forEach { (noteId, newTags) ->
+                    noteRepository.updateTags(noteId, newTags)
+                    invalidateVaultRow(noteId)
                 }
 
-                // Recompute from what the database actually holds rather than from the pre-update
-                // list, so the tag list is right whether or not there was anything to update.
-                noteRepository.getAllNotes().first().flatMap { it.tags }
+                // Recompute from the metadata projection; no note body is read or decrypted.
+                noteRepository.observeNoteListMetadata().first().flatMap { it.tags }
                     .map { it.trim().lowercase() }
                     .distinct()
                     .sorted()
@@ -1136,24 +1292,77 @@ class NoteUseCase @Inject constructor(
      * can find it, while a row whose file was deleted out from under it is an orphan that no screen
      * can ever render or clean up. File deletion stays best-effort and logged.
      */
+    private suspend fun recoverPendingAttachmentDeletions() = attachmentRecoveryMutex.withLock {
+        AttachmentDeletionRecovery.pending(context).forEach { (journal, entry) ->
+            if (entry.noteId != null && noteRepository.getNoteById(entry.noteId).firstOrNull() != null) {
+                AttachmentDeletionRecovery.clear(journal)
+                return@forEach
+            }
+            var complete = true
+            entry.attachments.asSequence().chunked(recoveryBatchSize).forEach { batch ->
+                yield()
+                batch.forEach { attachment ->
+                    if (java.io.File(attachment.path).exists() && !AttachmentFiles.delete(context, attachment)) {
+                        complete = false
+                    }
+                }
+            }
+            // Process arbitrarily large legacy journals in bounded batches. A failed file remains
+            // in the durable intent (and is retried next observe); successfully deleted paths are
+            // idempotent on replay, so the journal is cleared only after every path is absent.
+            entry.legacyAudioPaths.asSequence().chunked(recoveryBatchSize).forEach { batch ->
+                yield()
+                batch.forEach { path ->
+                    val legacyFile = java.io.File(path)
+                    if (legacyFile.exists()) LegacyAudioSyntax.deleteAudioFiles(listOf(path), context)
+                    if (legacyFile.exists()) complete = false
+                }
+            }
+            if (complete) {
+                entry.attachments.asSequence().map { it.id }.chunked(recoveryBatchSize).forEach { ids ->
+                    yield()
+                    noteRepository.deleteAttachments(ids)
+                    attachmentIndex.remove(ids)
+                }
+                AttachmentDeletionRecovery.clear(journal)
+            }
+        }
+    }
+
     private suspend fun performDelete(note: Note) {
-        val attachments = noteRepository.deleteNoteWithAttachments(note)
+        val attachments = noteRepository.getAttachmentsForNote(note.id)
+        val text = "${note.name} ${note.description}"
+        val legacyPaths = LegacyAudioSyntax.extractAudioPaths(text)
+        val journal = AttachmentDeletionRecovery.write(
+            context,
+            AttachmentDeletionRecovery.Entry("note-${note.id}", note.id, attachments, legacyPaths.toList()),
+        ) ?: run {
+            Log.w("NoteUseCase", "Refusing to delete note ${note.id} without durable attachment recovery")
+            return
+        }
+        // The durable intent is published before rows vanish. Replay removes the file idempotently;
+        // a file that refuses deletion leaves the intent available for the next launch.
+        noteRepository.deleteNoteWithAttachments(note)
         // REG-03: a deleted row must not be served from the vault cache (an id can be reused by a
         // restored database, and the stale plaintext would describe a note that no longer exists).
         invalidateVaultRow(note.id)
 
         try {
             if (attachments.isNotEmpty()) {
-                AttachmentFiles.deleteAll(context, attachments)
+                attachments.forEach { attachment ->
+                    if (java.io.File(attachment.path).exists() && !AttachmentFiles.delete(context, attachment)) {
+                        throw IllegalStateException("Could not delete ${attachment.path}")
+                    }
+                }
                 attachmentIndex.remove(attachments.map { it.id })
             }
-            // A vault note is only rewritten when it is opened, so a password-protected note
-            // deleted from the trash can still hold `?audio(...)` paths in its decrypted body.
-            val text = "${note.name} ${note.description}"
-            val legacyPaths = LegacyAudioSyntax.extractAudioPaths(text)
-            if (legacyPaths.isNotEmpty()) {
-                LegacyAudioSyntax.deleteAudioFiles(legacyPaths, context)
+            // Legacy audio references are part of the durable delete intent too.
+            legacyPaths.forEach { path ->
+                val legacyFile = java.io.File(path)
+                if (legacyFile.exists()) LegacyAudioSyntax.deleteAudioFiles(listOf(path), context)
+                check(!legacyFile.exists()) { "Could not delete $path" }
             }
+            AttachmentDeletionRecovery.clear(journal)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -1212,20 +1421,9 @@ class NoteUseCase @Inject constructor(
      * that already sit in the recycle bin - their attachments travel with the note.
      */
     private fun libraryNoteIds(includeTrashedNotes: Boolean): Flow<Set<Int>> {
-        // R2-04/DAT-02: `getAllNotes()` is `WHERE trashed = 0`, so the old "include trashed" flag
-        // could never actually see a trashed row. The recycle bin's attachment list therefore kept
-        // hiding vault attachments even while the passphrase was loaded. Merge the two live flows
-        // instead of asking the DAO for a third query.
-        val notes: Flow<List<Note>> = if (includeTrashedNotes) {
-            combine(noteRepository.getAllNotes(), noteRepository.getTrashedNotes()) { live, trashed ->
-                live + trashed
-            }
-        } else {
-            noteRepository.getAllNotes()
-        }
         return combine(
             vaultVisibilityRevision,
-            notes
+            noteRepository.observeNoteListMetadata()
         ) { _, rows ->
             // Read at emission time, and again on every revision bump.
             val includeVault = !encryptionHelper.isPasswordEmpty()
@@ -1403,17 +1601,18 @@ class NoteUseCase @Inject constructor(
     suspend fun permanentlyDeleteAttachment(id: String) {
         withContext(Dispatchers.IO) {
             val attachment = noteRepository.getAttachmentById(id) ?: return@withContext
-            val file = java.io.File(attachment.path)
-            val fileStillThere = file.exists() && !AttachmentFiles.delete(context, attachment)
-            if (fileStillThere) {
-                Log.w(
-                    "NoteUseCase",
-                    "Attachment file ${file.name} could not be deleted; keeping its row so it can be retried"
-                )
-                return@withContext
+            val journal = AttachmentDeletionRecovery.write(
+                context,
+                AttachmentDeletionRecovery.Entry("attachment-$id", null, listOf(attachment)),
+            ) ?: return@withContext
+            val fileRemoved = !java.io.File(attachment.path).exists() || AttachmentFiles.delete(context, attachment)
+            if (fileRemoved) {
+                noteRepository.deleteAttachments(listOf(id))
+                attachmentIndex.remove(listOf(id))
+                AttachmentDeletionRecovery.clear(journal)
+            } else {
+                Log.w("NoteUseCase", "Attachment file ${java.io.File(attachment.path).name} remains pending deletion")
             }
-            noteRepository.deleteAttachments(listOf(id))
-            attachmentIndex.remove(listOf(id))
         }
     }
 

@@ -1,5 +1,6 @@
 package com.ezpnix.writeon.presentation.theme
 
+import androidx.core.content.edit
 import android.content.Context
 import android.graphics.Typeface
 import android.net.Uri
@@ -137,10 +138,10 @@ object NoteFontManager {
             }
 
             val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            prefs.edit()
-                .putString(KEY_FONT_NAME, displayName)
-                .putString(KEY_FONT_FILE, targetName)
-                .apply()
+            prefs.edit {
+                putString(KEY_FONT_NAME, displayName)
+                putString(KEY_FONT_FILE, targetName)
+            }
 
             cachedFontName = displayName
             val family = FontFamily(Font(targetFile))
@@ -160,7 +161,10 @@ object NoteFontManager {
             if (file.isFile) runCatching { file.delete() }
         }
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        prefs.edit().remove(KEY_FONT_NAME).remove(KEY_FONT_FILE).apply()
+        prefs.edit {
+            remove(KEY_FONT_NAME)
+            remove(KEY_FONT_FILE)
+        }
         cachedFontName = null
         cachedFontFamily = null
         _fontState.value = null

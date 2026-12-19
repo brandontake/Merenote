@@ -26,7 +26,6 @@
     <string name="updated_time">更新日時</string>
     <string name="select_note">ノートを選択</string>
     <string name="untitled">無題</string>
-    <string name="description">説明</string>
     <string name="pinned">ピン留め済み</string>
     <string name="pin">ピン留め</string>
     <string name="delete">削除</string>
@@ -34,7 +33,6 @@
     <string name="yes"> 確認</string>
     <string name="cancel"> キャンセル</string>
     <string name="share">共有</string>
-    <string name="share_text">テキストを共有</string>
     <string name="save_as_image">画像として保存</string>
     <string name="image_export_too_long">このメモは長すぎて 1 枚の画像に書き出せません。短い範囲でお試しください。</string>
     <string name="msg_image_saved">画像を %1$s に保存しました</string>
@@ -52,7 +50,6 @@
     <string name="sort_descending">降順で並べ替え</string>
     <string name="sort_description">ノートを昇順または降順で並べ替えます</string>
     <string name="sort_by_title">並べ替えの基準</string>
-    <string name="sort_by_description">ノートを並べ替える基準を選択</string>
     <string name="sort_by_created">作成日</string>
     <string name="sort_by_updated">更新日</string>
     <string name="sort_by_name">タイトル</string>
@@ -60,7 +57,6 @@
 
     <!-- Search -->
     <string name="search">検索</string>
-    <string name="search_note">検索</string>
 
     <!-- Selection -->
     <string name="select_all">すべて選択</string>
@@ -72,20 +68,17 @@
 
     <!-- Settings -->
     <string name="screen_settings">設定</string>
-    <string name="display">表示</string>
     <string name="color_styles">カラー &amp; スタイル</string>
     <string name="description_color_styles">スタイル • テーマ</string>
     <string name="language">言語 &amp; テキスト</string>
     <string name="system_language">システム言語</string>
     <string name="language_description">アプリの言語と文字サイズを変更します</string>
-    <string name="description_language">言語 • 文字サイズ</string>
     <string name="radius">角の丸み</string>
     <string name="select_radius">角の丸みを選択</string>
     <string name="radius_description">角の丸みを調整します</string>
     <string name="font_size">文字サイズ</string>
     <string name="select_font_size">文字サイズを選択</string>
     <string name="enter_font_size_description">編集時とプレビューの文字サイズを調整します</string>
-    <string name="select_font">フォント</string>
 
     <!-- Themes -->
     <string name="system_theme">システムテーマ</string>
@@ -100,8 +93,6 @@
     <string name="extreme_amoled_mode_description">AMOLED 搭載端末に最適です</string>
 
     <!-- View / Reader -->
-    <string name="minimalistic_mode">リーダーモード</string>
-    <string name="minimalistic_mode_description">ノートの見た目を切り替えます</string>
 
     <!-- Backup / Restore -->
     <string name="backup_restore">指紋 • セキュリティ</string>
@@ -111,16 +102,13 @@
     <string name="restore">復元</string>
     <string name="auto_backup">自動バックアップ</string>
     <string name="auto_backup_description">ノートの暗号化コピーを毎日アプリのプライベートストレージに保存し、最新 7 件かつ合計 200 MB まで保持します（超過分は古い順に削除し、最低 3 件は常に保持）。設定 → クラウド からこの端末でのみ復元できます。暗号化鍵は端末から出ません</string>
-    <string name="backup_dropdown">バックアップ</string>
     <string name="backup_description">すべてのノートを zip ファイルに保存、または zip ファイルから復元します。なお、この操作は既存のノートをすべて置き換え、ゴミ箱も空になります。</string>
     <!-- SEC-03: 保管庫ノートがある場合、ローカルデータベースのバックアップは常に暗号化されます。 -->
     <string name="backup_vault_requires_encryption">このライブラリには保管庫ノートが含まれています。これらのノートとメディアを含むデータベースのバックアップは暗号化が必須のため、パスワードが必要です。</string>
     <string name="backup_vault_requires_password">このバックアップは暗号化が必要です。パスワードを設定して再度エクスポートしてください。</string>
-    <string name="restore_description">zip ファイルからノートを復元します</string>
 
     <!-- File Import -->
     <string name="file_import_title">インポート</string>
-    <string name="file_import_description">他のテキストファイルをノートとしてインポートします</string>
     <string name="file_import_success">インポートしました</string>
     <string name="file_import_error">インポートできませんでした</string>
     <string name="file_import_partial_error">一部のファイルをインポートできませんでした</string>
@@ -128,20 +116,14 @@
     <!-- Markdown / Extras -->
     <string name="markdown">Markdown 形式</string>
     <string name="markdown_description">オフにすると分割プレビューも非表示になります</string>
-    <string name="description_markdown">サポート • 画像</string>
-    <string name="images_support">画像のサポート</string>
-    <string name="description_widgets">ウィジェット • Markdown</string>
 
     <!-- Tools -->
     <string name="tools">ツール</string>
     <string name="description_tools">並べ替え • カスタマイズ</string>
 
     <!-- History -->
-    <string name="history">履歴</string>
-    <string name="description_history">履歴 • 元に戻す</string>
 
     <!-- Security / Vault -->
-    <string name="security">セキュリティ</string>
     <!-- A7: shown when the encrypted app-lock store was unreadable and had to be reset. -->
     <string name="lock_reset_warning">アプリロックを読み取れなかったため、ロックを解除しました。ノートを保護するため、再度設定してください。</string>
     <string name="encrypt_database">データベースを暗号化</string>
@@ -152,30 +134,20 @@
     <string name="vault_locked_notes">ロックされた保管庫ノート：%1$d</string>
     <string name="vault_unlock">ロック解除</string>
     <string name="vault_wrong_password">パスワードが違います</string>
-    <string name="invalid_password">パスワードが正しくありません</string>
-    <string name="password_delete">パスワードを削除</string>
     <string name="screen_protection">画面保護</string>
     <string name="screen_protection_description">アプリを切り替えると内容をぼかします。\nスクリーンショットからアプリを保護します…</string>
     <string name="biometric_authentication">生体認証</string>
-    <string name="biometric_authentication_description">指紋または顔認証で WriteOn のロックを解除します</string>
-    <string name="vault_description">保護レイヤーを追加します</string>
-    <string name="vault_locked_cannot_save">このノートを保存する前に保管庫のロックを解除してください</string>
     <string name="decrypt_failed_placeholder">⚠️ 復号できません</string>
     <string name="decrypt_failed_notes">復号できないノートが %1$d 件あります</string>
     <string name="decrypt_failed_cannot_save">このノートは復号できないため保存できません</string>
 
     <!-- General -->
-    <string name="database">データベース</string>
-    <string name="not_supported">未対応です</string>
     <string name="note_details">ノートの詳細</string>
-    <string name="cloud">クラウド</string>
     <string name="predictive_back">予測型の戻る</string>
     <string name="predictive_back_description">戻るスワイプ時に前の画面をプレビューします</string>
     <string name="homepage">ホームに戻る</string>
     <string name="others">その他</string>
-    <string name="feature">こんにちは</string>
     <string name="support">(✦) WriteOn: シンプルなメモ帳</string>
-    <string name="support_description">ぜひ応援してください</string>
     <string name="support_youtube">YouTube</string>
     <string name="support_github">GitHub</string>
     <string name="support_kofi">KoFi</string>
@@ -213,19 +185,15 @@
 
     <!-- Fun -->
     <string name="announcements">✦ オープンソースライセンス</string>
-    <string name="discord">Discord</string>
     <string name="privacy">プライバシー</string>
     <string name="unsupported_image_size">画像サイズが大きすぎます（15MB）</string>
     <string name="description_cloud">ノートを端末内とクラウドに保存します</string>
     <string name="pattern_authentication">パターン認証</string>
-    <string name="pattern_authentication_description">パターンを描いて WriteOn のロックを解除します</string>
     <string name="pin_authentication">PIN 認証</string>
-    <string name="pin_authentication_description">4〜6 桁の PIN を入力して WriteOn のロックを解除します</string>
 
     <string name="trash">ゴミ箱</string>
     <string name="trash_empty">ゴミ箱は空です</string>
     <string name="delete_forever">削除</string>
-    <string name="confirm_restore">選択したノートを復元しますか？</string>
     <string name="confirm_delete">ノートを完全に削除しますか？</string>
     <string name="edit">編集</string>
     <string name="empty_description">説明はまだありません…</string>
@@ -261,16 +229,13 @@
     <string name="cd_copy">ノートをクリップボードにコピー</string>
     <string name="cd_toolbar_prev_page">書式ツール、前のページ</string>
     <string name="cd_toolbar_next_page">書式ツール、次のページ</string>
-    <string name="translate_copied_hint">ノートをクリップボードにコピーしました。翻訳ツールに貼り付けてください</string>
     <string name="cd_details">詳細</string>
     <string name="cd_guide">ガイド</string>
     <string name="cd_info">情報</string>
     <string name="cd_note_image">ノートの画像</string>
-    <string name="cd_options">オプション</string>
     <string name="cd_preview">プレビュー</string>
     <string name="cd_redo">やり直し</string>
     <string name="cd_select_all">すべて選択</string>
-    <string name="cd_show_options">オプションを表示</string>
     <string name="cd_undo">元に戻す</string>
     <string name="clipboard_label_copied_text">コピーしたテキスト</string>
     <string name="cloud_auto_backup_disabled">自動バックアップは無効です</string>
@@ -302,13 +267,10 @@
     <string name="cloud_webdav_restore_completed">WebDAV の復元が完了しました。アプリを再起動します。</string>
     <string name="cloud_webdav_restore_started">WebDAV の復元を開始しました</string>
     <string name="cloud_webdav_restore_confirm_title">WebDAV から復元しますか？</string>
-    <string name="cloud_webdav_restore_confirm_message">この端末のすべてのノートがサーバー上のバックアップで置き換えられます。この操作は取り消せません。現在のノートを残す場合は、先にローカルバックアップを書き出してください。</string>
     <string name="cloud_local_restore_confirm_title">このバックアップを復元しますか？</string>
-    <string name="cloud_local_restore_confirm_message">この端末のすべてのノートが選択したバックアップで置き換えられます。この操作は取り消せません。現在のノートを残す場合は、先にローカルバックアップを書き出してください。</string>
     <string name="auto_backup_restore">自動バックアップから復元</string>
     <string name="auto_backup_restore_desc">この端末で作成された最新の日次自動バックアップからノートを復元します。自動バックアップはこの端末から出ない鍵で暗号化されているため、この端末でのみ復元できます。端末の乗り換えには WebDAV かローカルバックアップを使ってください。</string>
     <string name="auto_backup_restore_confirm_title">自動バックアップを復元しますか？</string>
-    <string name="auto_backup_restore_confirm_message">この端末のすべてのノートが最新の自動バックアップ（%1$s 作成）で置き換えられます。この操作は取り消せません。</string>
     <string name="auto_backup_restore_pick">自動バックアップを選択</string>
     <string name="auto_backup_none">この端末に自動バックアップはまだありません。自動バックアップを有効にし、翌日以降に確認してください。</string>
     <string name="auto_backup_decrypt_failed">この自動バックアップを復号できません。別のインストールまたは端末で作成されたか、ファイルが破損しています。</string>
@@ -355,7 +317,6 @@
     <string name="device_sdk_level">SDK レベル</string>
     <string name="device_security_patch">セキュリティパッチ</string>
     <string name="device_storage">ストレージ</string>
-    <string name="drawer_user">ユーザー</string>
     <string name="enter_text">テキストを入力</string>
     <string name="error">エラー</string>
     <string name="expand_collapse">展開/折りたたみ</string>
@@ -410,9 +371,8 @@
     <string name="fmt_insert_image">画像を挿入</string>
     <string name="fmt_record_audio">音声を録音</string>
     <string name="record_audio_title">音声を録音</string>
-    <string name="record_audio_start">開始</string>
     <string name="record_audio_stop_insert">完了して挿入</string>
-    <string name="record_audio_recording">録音中...</string>
+    <string name="record_audio_recording">録音中…</string>
     <string name="record_audio_ready">録音の準備完了</string>
     <string name="record_audio_permission_denied">マイクの権限がありません</string>
     <string name="record_audio_failed">録音に失敗しました</string>
@@ -463,8 +423,6 @@
     <string name="notif_pinned_to">通知にピン留めしました</string>
     <string name="notif_unpinned">通知へのピン留めを解除しました</string>
     <string name="notif_untitled_note">無題のノート</string>
-    <string name="notification_permission_denied">通知の権限がありません</string>
-    <string name="notification_permission_granted">通知の権限が許可されました</string>
     <string name="open_drawer">ドロワーを開く</string>
     <string name="pin_to_notification">通知にピン留め</string>
     <string name="privacy_db_encryption_disabled">データベースの暗号化は無効</string>
@@ -481,7 +439,7 @@
     <string name="quick_export">クイックエクスポート</string>
     <string name="save_as_txt">TXT として保存</string>
     <string name="scratchpad_about">このセクションでは、1 つの入力欄に自由に文字を入力できます。注意: アプリを再起動したりアンインストールしたりすると、データは削除されます。</string>
-    <string name="scratchpad_placeholder">ここに入力...</string>
+    <string name="scratchpad_placeholder">ここに入力…</string>
     <string name="default_txt_file_name">ノート.txt</string>
     <string name="select_an_item">項目を選択</string>
     <string name="settings_locked">ロック中</string>
@@ -522,11 +480,8 @@
 
     <!-- Custom Font in Note -->
     <string name="custom_font_title">ノートのカスタムフォント</string>
-    <string name="custom_font_desc">ノート本文に使用するローカルのフォントファイル（.ttf / .otf）を選択します。</string>
-    <string name="select_font_file">フォントファイルを選択</string>
     <string name="choose_local_font">ローカルのフォントを選択</string>
     <string name="reset_default_font">既定のフォントに戻す</string>
-    <string name="font_loaded_success">フォントを適用しました: %1$s</string>
     <string name="font_load_failed">フォントファイルの読み込みに失敗しました: %1$s</string>
     <string name="font_reset_success">既定のフォントに戻しました</string>
     <string name="current_font_label">現在のフォント: %1$s</string>

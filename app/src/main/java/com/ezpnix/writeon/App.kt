@@ -140,6 +140,18 @@ class App : Application() {
             }.onFailure { error ->
                 Log.w(TAG, "Startup plaintext temp cleanup failed", error)
             }
+            // DURA-1: legacy 2.0.x image rows could point into app-specific external storage, which
+            // Android may evict. Copy only paths referenced by image rows to filesDir/attachments,
+            // CAS-update those paths, and retain the originals. No unrelated external files are scanned.
+            if (Build.FINGERPRINT != "robolectric") {
+                runCatching { LegacyMediaMigration.migrateExternalImages(context) }
+                    .onSuccess { result ->
+                        if (result.failures > 0) {
+                            Log.w(TAG, "Could not preserve ${result.failures} legacy external image(s); originals retained")
+                        }
+                    }
+                    .onFailure { error -> Log.w(TAG, "Legacy external image preservation failed", error) }
+            }
             // SEC-08: media written before SEC-4 was never passed through MediaVault and an old
             // picture that is never edited again would stay plaintext forever. The pass is one
             // non-recursive scan of the two private media roots (plus the 2.0.x external root) on a

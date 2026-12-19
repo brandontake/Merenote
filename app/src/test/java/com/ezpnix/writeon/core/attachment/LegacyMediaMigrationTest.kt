@@ -2,6 +2,11 @@ package com.ezpnix.writeon.core.attachment
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import com.ezpnix.writeon.data.local.dao.AttachmentDao
+import com.ezpnix.writeon.data.local.dao.LegacyImagePathRow
+import com.ezpnix.writeon.domain.model.Attachment
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.runBlocking
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -218,6 +223,117 @@ class LegacyMediaMigrationTest {
             "a restored .bak attachment tree may be plaintext again; the next launch must rescan",
             LegacyMediaMigration.isComplete(context)
         )
+    }
+
+    @Test
+    fun `legacy external image remains untouched when Robolectric cannot provide the media key`() = runBlocking {
+        val external = context.getExternalFilesDir(null) ?: error("external app files unavailable")
+        val source = File(external, "legacy-preservation-test-${System.nanoTime()}.jpg").apply {
+            writeBytes(byteArrayOf(1, 2, 3, 4))
+        }
+        val unrelated = File(external, "unreferenced-preservation-test-${System.nanoTime()}.jpg").apply {
+            writeText("unrelated")
+        }
+        val originalBytes = source.readBytes()
+        val row = Attachment("legacy-test", type = Attachment.TYPE_IMAGE, path = source.absolutePath)
+        val dao = FakeAttachmentDao(listOf(row))
+        val durable = durablePath(row)
+        try {
+            val result = LegacyMediaMigration.migrateExternalImages(context, dao)
+
+            // Robolectric has no AndroidKeyStore provider. Production encryption must fail closed;
+            // do not substitute a fake cipher or accept a plaintext migration target here.
+            assertEquals(0, result.migrated)
+            assertEquals(1, result.failures)
+            assertEquals(source.absolutePath, dao.rows.single().path)
+            assertTrue("external original is retained", source.exists())
+            assertEquals(originalBytes.toList(), source.readBytes().toList())
+            assertFalse("a failed encryption must not publish a target", durable.exists())
+            assertEquals("unreferenced external files are untouched", "unrelated", unrelated.readText())
+        } finally {
+            source.delete()
+            unrelated.delete()
+            durable.parentFile?.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `migration only processes paths owned by app-specific external storage`() = runBlocking {
+        val privateFile = File(context.filesDir, "not-a-legacy-external-image-${System.nanoTime()}.jpg")
+            .apply { writeText("private") }
+        val row = Attachment("legacy-private", type = Attachment.TYPE_IMAGE, path = privateFile.absolutePath)
+        val dao = FakeAttachmentDao(listOf(row))
+        try {
+            val result = LegacyMediaMigration.migrateExternalImages(context, dao)
+
+            assertEquals(0, result.migrated)
+            assertEquals(0, result.failures)
+            assertEquals(privateFile.absolutePath, dao.rows.single().path)
+            assertEquals("non-owned path is untouched", "private", privateFile.readText())
+            assertFalse(durablePath(row).exists())
+        } finally {
+            privateFile.delete()
+            durablePath(row).parentFile?.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `legacy image rows are fetched in keyset pages of sixty four`() = runBlocking {
+        val rows = (0 until 65).map { index ->
+            Attachment("image-%03d".format(index), type = Attachment.TYPE_IMAGE, path = "/outside/$index.jpg")
+        }
+        val dao = FakeAttachmentDao(rows)
+
+        val result = LegacyMediaMigration.migrateExternalImages(context, dao)
+
+        assertEquals(0, result.migrated)
+        assertEquals(0, result.failures)
+        assertEquals(listOf("" to 64, "image-063" to 64), dao.pageRequests)
+        assertEquals("all rows remain unchanged", rows.map { it.path }, dao.rows.map { it.path })
+    }
+
+    private fun durablePath(row: Attachment): File {
+        val identity = row.id + "\\u0000" + row.path
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+            .digest(identity.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
+        return File(context.filesDir, "${AttachmentArchive.DIRECTORY}/legacy-image-migration/$digest/media.jpg")
+    }
+
+    private class FakeAttachmentDao(initial: List<Attachment>) : AttachmentDao {
+        val rows = initial.toMutableList()
+        val pageRequests = mutableListOf<Pair<String, Int>>()
+        var pathUpdateResult: Int? = null
+        override suspend fun getAll() = rows.toList()
+        override suspend fun getLegacyImagePathPage(afterId: String, limit: Int): List<LegacyImagePathRow> {
+            pageRequests += afterId to limit
+            return rows.filter { it.type == Attachment.TYPE_IMAGE && it.id > afterId }
+                .sortedBy { it.id }
+                .take(limit)
+                .map { LegacyImagePathRow(it.id, it.path) }
+        }
+        override suspend fun getById(id: String): Attachment? = rows.firstOrNull { it.id == id }
+        override suspend fun getByNoteId(noteId: Int): List<Attachment> = rows.filter { it.noteId == noteId }
+        override suspend fun getByIds(ids: List<String>): List<Attachment> = rows.filter { it.id in ids }
+        override suspend fun upsert(items: List<Attachment>) = error("unused")
+        override suspend fun upsert(item: Attachment) = error("unused")
+        override suspend fun updatePathIfMatches(id: String, expectedPath: String, newPath: String): Int {
+            pathUpdateResult?.let { return it }
+            val index = rows.indexOfFirst { it.id == id && it.path == expectedPath }
+            if (index < 0) return 0
+            rows[index] = rows[index].copy(path = newPath)
+            return 1
+        }
+        override suspend fun updateCaptionIfMatches(id: String, previousCaption: String, newCaption: String) = error("unused")
+        override suspend fun assignNote(noteId: Int, ids: List<String>) = error("unused")
+        override fun observeActive(): Flow<List<Attachment>> = error("unused")
+        override fun observeActiveByType(type: String): Flow<List<Attachment>> = error("unused")
+        override fun observeTrashed(): Flow<List<Attachment>> = error("unused")
+        override suspend fun setTrashedAt(ids: List<String>, trashedAt: Long?) = error("unused")
+        override suspend fun restoreTrashedAt(ids: List<String>, expectedTrashedAt: Long) = error("unused")
+        override suspend fun trashIfActive(ids: List<String>, trashedAt: Long) = error("unused")
+        override suspend fun deleteByNoteId(noteId: Int) = error("unused")
+        override suspend fun deleteByIds(ids: List<String>) = error("unused")
     }
 
     private fun wmv1Header(): ByteArray =

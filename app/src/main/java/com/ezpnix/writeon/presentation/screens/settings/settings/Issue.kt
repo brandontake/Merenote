@@ -11,7 +11,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -25,8 +24,7 @@ import com.ezpnix.writeon.presentation.theme.appCornerShape
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun IssueScreen(navController: NavController, settingsViewModel: SettingsViewModel) {
-    val context = LocalContext.current
-    val items = (1..6).map { context.getString(R.string.issue_item, it) }
+    val items = (1..6).map { stringResource(R.string.issue_item, it) }
 
     BackHandler(enabled = true) {
         navController.navigateUp()

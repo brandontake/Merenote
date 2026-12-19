@@ -168,6 +168,56 @@ class NoteRepositoryWritePathTest {
     }
 
     @Test
+    fun `save undo restores only rows from that save and re-trashes rows it revived`() = runBlocking {
+        val noteId = repository.saveNoteWithAttachments(
+            vaultNote("save undo"),
+            listOf(attachment("pruned", null), attachment("revived", null)),
+            emptyList(),
+            emptyList(),
+        )
+        repository.setAttachmentTrashed(listOf("revived"), 500L)
+        val result = repository.saveNoteWithAttachmentState(
+            vaultNote("saved body").copy(id = noteId),
+            emptyList(),
+            listOf("revived"),
+            listOf("pruned"),
+        )
+        // Saving revives rows referenced by the new note body.
+        assertNull(rawAttachment("revived").trashedAt)
+        assertEquals(result.trashedAt, rawAttachment("pruned").trashedAt)
+        assertEquals("the note body commits in the same transaction", "saved body", rawNote(noteId).name)
+
+        repository.restoreSavedAttachmentState(
+            vaultNote("original body").copy(id = noteId),
+            listOf("pruned"),
+            listOf("revived"),
+            result.trashedAt,
+        )
+        assertNull("pruned row returns active", rawAttachment("pruned").trashedAt)
+        assertNotNull("revived row returns to trash", rawAttachment("revived").trashedAt)
+        assertEquals("original body", rawNote(noteId).name)
+
+        // Replaying undo cannot revive a row trashed later by a user action.
+        repository.setAttachmentTrashed(listOf("pruned"), 900L)
+        repository.restoreSavedAttachmentState(
+            vaultNote("original body").copy(id = noteId), listOf("pruned"), emptyList(), result.trashedAt
+        )
+        assertEquals(900L, rawAttachment("pruned").trashedAt)
+    }
+
+    @Test
+    fun `save with no pruned rows does not create an undo trash timestamp`() = runBlocking {
+        val noteId = repository.saveNoteWithAttachments(
+            vaultNote("empty prune"), listOf(attachment("active", null)), emptyList(), emptyList()
+        )
+        val result = repository.saveNoteWithAttachmentState(
+            vaultNote("still active").copy(id = noteId), emptyList(), emptyList(), emptyList()
+        )
+        assertNull(result.trashedAt)
+        assertNull(rawAttachment("active").trashedAt)
+    }
+
+    @Test
     fun `trashAttachmentIds trashes exactly those rows and leaves the others alive`() = runBlocking {
         val noteId = repository.saveNoteWithAttachments(
             note = vaultNote("trash probe"),

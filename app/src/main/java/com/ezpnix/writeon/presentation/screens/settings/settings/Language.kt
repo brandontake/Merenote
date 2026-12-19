@@ -31,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -68,14 +69,13 @@ private val FONT_MIME_TYPES = arrayOf(
 @Composable
 fun LanguageScreen(navController: NavController, settingsViewModel: SettingsViewModel) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     var showFontSizeDialog by remember { mutableStateOf(false) }
     var showFontAppliedDialog by remember { mutableStateOf(false) }
     var showFontActionsDialog by remember { mutableStateOf(false) }
     var newlyAppliedFontName by remember { mutableStateOf("") }
-    var hasCustomFont by remember { mutableStateOf(NoteFontManager.getFontName(context) != null) }
-    var currentFontName by remember {
-        mutableStateOf(NoteFontManager.getFontName(context) ?: context.getString(R.string.default_font_name))
-    }
+    var customFontName by remember { mutableStateOf(NoteFontManager.getFontName(context)) }
+    val currentFontName = customFontName ?: stringResource(R.string.default_font_name)
 
     val fontPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -83,14 +83,13 @@ fun LanguageScreen(navController: NavController, settingsViewModel: SettingsView
         if (uri != null) {
             try {
                 val fontName = NoteFontManager.importFont(context, uri)
-                currentFontName = fontName
-                hasCustomFont = true
+                customFontName = fontName
                 newlyAppliedFontName = fontName
                 showFontAppliedDialog = true
             } catch (e: Exception) {
                 Toast.makeText(
                     context,
-                    context.getString(R.string.font_load_failed, e.message ?: "Invalid font"),
+                    resources.getString(R.string.font_load_failed, e.message ?: "Invalid font"),
                     Toast.LENGTH_LONG
                 ).show()
             }
@@ -185,7 +184,7 @@ fun LanguageScreen(navController: NavController, settingsViewModel: SettingsView
                         // Same pattern as the Tools dialog: X2 fixed the double-Home push, so a
                         // single pop back to Home is enough.
                         navController.popBackStack(NavRoutes.Home.route, inclusive = false)
-                        Toast.makeText(context, context.getString(R.string.tools_saved_exclaim), Toast.LENGTH_SHORT)
+                        Toast.makeText(context, resources.getString(R.string.tools_saved_exclaim), Toast.LENGTH_SHORT)
                             .show()
                     }) {
                         Text(stringResource(id = R.string.save_and_exit))
@@ -215,16 +214,15 @@ fun LanguageScreen(navController: NavController, settingsViewModel: SettingsView
                         ) {
                             Text(stringResource(R.string.choose_local_font))
                         }
-                        if (hasCustomFont) {
+                        if (customFontName != null) {
                             TextButton(
                                 onClick = {
                                     NoteFontManager.resetDefaultFont(context)
-                                    currentFontName = context.getString(R.string.default_font_name)
-                                    hasCustomFont = false
+                                    customFontName = null
                                     showFontActionsDialog = false
                                     Toast.makeText(
                                         context,
-                                        context.getString(R.string.font_reset_success),
+                                        resources.getString(R.string.font_reset_success),
                                         Toast.LENGTH_SHORT
                                     ).show()
                                 },
@@ -299,7 +297,7 @@ private fun OnLanguageClicked(settingsViewModel: SettingsViewModel, onExit: () -
         settingsViewModel = settingsViewModel,
         onExit = onExit,
         extractDisplayData = { it },
-        initialItem = Pair(context.getString(R.string.system_language), second = ""),
+        initialItem = Pair(stringResource(R.string.system_language), second = ""),
         setting = { isFirstItem, isLastItem, displayData ->
             SettingsBox(
                 isBig = false,

@@ -1,11 +1,17 @@
 package com.ezpnix.writeon.domain.repository
 import com.ezpnix.writeon.domain.model.Attachment
 import com.ezpnix.writeon.domain.model.Note
+import com.ezpnix.writeon.domain.model.NoteListMetadata
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 interface NoteRepository {
     fun getAllNotes(): Flow<List<Note>>
     suspend fun getAllNotesSync(): List<Note>
+    suspend fun getActiveNotesPage(afterId: Int, limit: Int): List<Note>
+    suspend fun getTrashedNotesPage(afterId: Int, limit: Int): List<Note>
+
+    /** Observe list metadata only; production implementations must not decrypt note bodies here. */
+    fun observeNoteListMetadata(): Flow<List<NoteListMetadata>>
     suspend fun addNote(note: Note)
     suspend fun updateNote(note: Note)
     suspend fun deleteNote(note: Note)
@@ -31,6 +37,32 @@ interface NoteRepository {
     ): Int
 
     /**
+     * Writes the note and attachment-row changes in one Room transaction and returns the save's
+     * attachment trash timestamp for an exact, later undo.
+     */
+    suspend fun saveNoteWithAttachmentState(
+        note: Note,
+        upsertAttachments: List<Attachment>,
+        reviveAttachmentIds: List<String>,
+        trashAttachmentIds: List<String>,
+    ): AttachmentSaveResult = AttachmentSaveResult(
+        noteId = saveNoteWithAttachments(note, upsertAttachments, reviveAttachmentIds, trashAttachmentIds),
+        trashedAt = null,
+    )
+
+    data class AttachmentSaveResult(val noteId: Int, val trashedAt: Long?)
+
+    /** Undo one saved attachment-state transition, guarded against later user edits. */
+    suspend fun restoreSavedAttachmentState(
+        note: Note,
+        trashedAttachmentIds: List<String>,
+        revivedAttachmentIds: List<String>,
+        expectedTrashedAt: Long?,
+    ) {
+        updateNote(note)
+    }
+
+    /**
      * Deletes a note and its attachment rows in one transaction, returning the rows' file paths.
      *
      * Deleting the note row and its attachment rows together means an interruption can never leave
@@ -40,6 +72,7 @@ interface NoteRepository {
      *
      * @return the paths (and types) of the files the caller should now delete from disk.
      */
+    /** Persistent deletion journal must be committed before this DB transition. */
     suspend fun deleteNoteWithAttachments(note: Note): List<Attachment>
 
     // Single-column updates for actions that must not rewrite a body they did not edit.
@@ -114,6 +147,7 @@ interface NoteRepository {
     suspend fun getAttachmentsForNote(noteId: Int): List<Attachment>
     suspend fun upsertAttachments(attachments: List<Attachment>)
     suspend fun assignAttachmentsToNote(noteId: Int, ids: List<String>)
+    /** Remove attachment rows only after the permanent-delete intent is durable. */
     suspend fun deleteAttachments(ids: List<String>)
     suspend fun getAttachmentById(id: String): Attachment?
 

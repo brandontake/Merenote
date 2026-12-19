@@ -97,6 +97,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -158,7 +159,7 @@ fun EditNoteView(
     id: Int,
     settingsViewModel: SettingsViewModel,
     encrypted: Boolean = false,
-    onClickBack: () -> Unit
+    onExit: (committedNewNoteId: Int?) -> Boolean,
 ) {
     val viewModel: EditViewModel = hiltViewModel()
     val context = LocalContext.current
@@ -177,8 +178,7 @@ fun EditNoteView(
     // nothing at all, while opening a different note still reloads it. Moving the call here also
     // stops it from overwriting the encrypted flag that syncNote just set from the stored note.
     LaunchedEffect(id, encrypted) {
-        viewModel.updateIsEncrypted(encrypted)
-        viewModel.setupNoteData(id)
+        viewModel.initializeRoute(id, encrypted)
     }
     ObserveLifecycleEvents(viewModel)
 
@@ -236,7 +236,7 @@ fun EditNoteView(
                             onDismissed = { PendingSaveUndo.clearIf(undoGeneration) },
                         )
                     }
-                    onClickBack()
+                    if (!onExit(viewModel.committedNewNoteId)) isLeaving = false
                 } else {
                     // Stay on the note. A locked vault is resolved in place through the dialog
                     // below; a write failure stays visible in the status line with Retry.
@@ -344,7 +344,7 @@ fun EditNoteView(
             focusManager.clearFocus(force = true)
             // Pop without saving. discardVaultLockedSave already made the fields look saved to the
             // ON_STOP that follows this pop, so the discarded text cannot be written later.
-            onClickBack()
+            onExit(null)
         },
     )
 }
@@ -399,6 +399,7 @@ private fun VaultLockedSurface(onBack: () -> Unit) {
 @Composable
 fun TopBarActions(pagerState: PagerState, onClickBack: () -> Unit, viewModel: EditViewModel, cornerRadius: Int = 32) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val isPinned = viewModel.isPinned.value
 
     fun triggerPinNotification() {
@@ -409,22 +410,22 @@ fun TopBarActions(pagerState: PagerState, onClickBack: () -> Unit, viewModel: Ed
         if (noteId <= 0) {
             Toast.makeText(
                 context,
-                context.getString(R.string.notif_pin_save_first),
+                resources.getString(R.string.notif_pin_save_first),
                 Toast.LENGTH_SHORT
             ).show()
             return
         }
         NoteNotificationManager.showPinnedNotification(
             context,
-            viewModel.noteName.value.text.ifBlank { context.getString(R.string.notif_untitled_note) },
-            viewModel.noteDescription.value.text.ifBlank { context.getString(R.string.notif_no_content) },
+            viewModel.noteName.value.text.ifBlank { resources.getString(R.string.notif_untitled_note) },
+            viewModel.noteDescription.value.text.ifBlank { resources.getString(R.string.notif_no_content) },
             // SEC-05/UX-13: the notification must know which note it opens, and a Vault note must
             // never be posted in plain text just because no app lock is configured.
             noteId = noteId,
             isVaultNote = viewModel.isEncrypted.value,
         )
         viewModel.toggleNotePin(true)
-        Toast.makeText(context, context.getString(R.string.notif_pinned_to), Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, resources.getString(R.string.notif_pinned_to), Toast.LENGTH_SHORT).show()
     }
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
@@ -433,13 +434,13 @@ fun TopBarActions(pagerState: PagerState, onClickBack: () -> Unit, viewModel: Ed
         if (isGranted) {
             triggerPinNotification()
         } else {
-            Toast.makeText(context, context.getString(R.string.notif_pin_denied), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, resources.getString(R.string.notif_pin_denied), Toast.LENGTH_SHORT).show()
         }
     }
 
     fun requestPinWithPermissionCheck() {
         if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) {
-            Toast.makeText(context, context.getString(R.string.notif_pin_denied), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, resources.getString(R.string.notif_pin_denied), Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -468,7 +469,7 @@ fun TopBarActions(pagerState: PagerState, onClickBack: () -> Unit, viewModel: Ed
         } else if (viewModel.isPinned.value) {
             NoteNotificationManager.cancelPinnedNotification(context)
             viewModel.toggleNotePin(false)
-            Toast.makeText(context, context.getString(R.string.notif_unpinned), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, resources.getString(R.string.notif_unpinned), Toast.LENGTH_SHORT).show()
         } else {
             requestPinWithPermissionCheck()
         }

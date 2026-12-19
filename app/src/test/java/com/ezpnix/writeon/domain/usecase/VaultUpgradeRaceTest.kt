@@ -166,6 +166,13 @@ class VaultUpgradeRaceTest {
         override fun getAllNotes(): Flow<List<Note>> = flowOf(listOf(note))
 
         override suspend fun getAllNotesSync(): List<Note> = listOf(note)
+        override suspend fun getActiveNotesPage(afterId: Int, limit: Int): List<Note> =
+            listOf(note).filter { !it.trashed && it.id > afterId }.take(limit)
+        override suspend fun getTrashedNotesPage(afterId: Int, limit: Int): List<Note> =
+            listOf(note).filter { it.trashed && it.id > afterId }.take(limit)
+        override fun observeNoteListMetadata() = flowOf(listOf(note).map {
+            com.ezpnix.writeon.domain.model.NoteListMetadata(it.id, it.encrypted, it.trashed, it.pinned, it.tags)
+        })
 
         override suspend fun addNote(note: Note) {
             this.note = note

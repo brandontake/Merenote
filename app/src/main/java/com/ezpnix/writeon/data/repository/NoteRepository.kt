@@ -17,6 +17,12 @@ class NoteRepositoryImpl @Inject constructor(
     override suspend fun getAllNotesSync(): List<Note> {
         return provider.noteDao().getAllNotesSync()
     }
+    override suspend fun getActiveNotesPage(afterId: Int, limit: Int): List<Note> =
+        provider.noteDao().getActiveNotesPage(afterId, limit)
+    override suspend fun getTrashedNotesPage(afterId: Int, limit: Int): List<Note> =
+        provider.noteDao().getTrashedNotesPage(afterId, limit)
+
+    override fun observeNoteListMetadata() = provider.noteDao().observeNoteListMetadata()
     override suspend fun addNote(note: Note) {
         provider.noteDao().addNote(note)
     }
@@ -71,54 +77,66 @@ class NoteRepositoryImpl @Inject constructor(
         upsertAttachments: List<Attachment>,
         reviveAttachmentIds: List<String>,
         trashAttachmentIds: List<String>,
-    ): Int {
-        // One transaction over both tables: the note body and the rows it references either both
-        // land or neither does. Room's withTransaction needs the database handle, which the
-        // provider owns. `addNote` cannot report the generated id, so the insert goes through the
-        // Room-generated DAO directly, whose @Insert returns it.
+    ): Int = saveNoteWithAttachmentState(
+        note, upsertAttachments, reviveAttachmentIds, trashAttachmentIds
+    ).noteId
+
+    override suspend fun saveNoteWithAttachmentState(
+        note: Note,
+        upsertAttachments: List<Attachment>,
+        reviveAttachmentIds: List<String>,
+        trashAttachmentIds: List<String>,
+    ): NoteRepository.AttachmentSaveResult {
+        // The body and its attachment states commit together. In particular, Undo may safely replay
+        // against a partially changed disk only after this single transaction has completed.
         return provider.instance().withTransaction {
             val noteDao = provider.noteDao()
             val insertedId = if (note.id == 0) {
                 noteDao.addNoteReturningId(note).toInt()
             } else {
-                // CQ-08: a note deleted between the editor's read and this transaction matches zero
-                // rows. Continuing would insert its attachment rows for a note that no longer
-                // exists - rows no screen can show and no delete path owns. Throwing rolls the
-                // whole transaction (including those upserts) back; the editor reports the save as
-                // failed, which is the truth.
                 val changed = noteDao.updateNote(note)
                 check(changed > 0) {
                     "Note ${note.id} no longer exists; refusing to save its attachments"
                 }
                 note.id
             }
+            val attachmentDao = provider.attachmentDao()
             if (upsertAttachments.isNotEmpty()) {
-                provider.attachmentDao().upsert(upsertAttachments.map { it.copy(noteId = insertedId) })
+                attachmentDao.upsert(upsertAttachments.map { it.copy(noteId = insertedId) })
             }
             if (reviveAttachmentIds.isNotEmpty()) {
-                provider.attachmentDao().setTrashedAt(reviveAttachmentIds, null)
+                attachmentDao.setTrashedAt(reviveAttachmentIds, null)
             }
-            if (trashAttachmentIds.isNotEmpty()) {
-                // DAT-02: the save's pruning is recycle-bin semantics, not deletion. The row and
-                // its file survive so the save-undo (which restores only the note row) can put the
-                // body back without leaving dead attachment links or destroying a recording.
-                provider.attachmentDao().setTrashedAt(trashAttachmentIds, System.currentTimeMillis())
+            val trashedAt = System.currentTimeMillis().takeIf { trashAttachmentIds.isNotEmpty() }
+            if (trashedAt != null) attachmentDao.setTrashedAt(trashAttachmentIds, trashedAt)
+            NoteRepository.AttachmentSaveResult(insertedId, trashedAt)
+        }
+    }
+
+    override suspend fun restoreSavedAttachmentState(
+        note: Note,
+        trashedAttachmentIds: List<String>,
+        revivedAttachmentIds: List<String>,
+        expectedTrashedAt: Long?,
+    ) {
+        provider.instance().withTransaction {
+            provider.noteDao().updateNote(note)
+            val dao = provider.attachmentDao()
+            if (expectedTrashedAt != null && trashedAttachmentIds.isNotEmpty()) {
+                dao.restoreTrashedAt(trashedAttachmentIds, expectedTrashedAt)
             }
-            insertedId
+            if (revivedAttachmentIds.isNotEmpty()) {
+                val timestamp = System.currentTimeMillis()
+                dao.trashIfActive(revivedAttachmentIds, timestamp)
+            }
         }
     }
 
     override suspend fun deleteNoteWithAttachments(note: Note): List<Attachment> {
-        // Read the rows first (outside the transaction) so the caller still receives the files it
-        // has to remove; then delete note + rows together so an interruption cannot leave an orphan
-        // attachment row pointing at a deleted note. CQ-08: the delete is by note id inside the
-        // transaction, not by the ids read a moment earlier, so a row inserted between the read and
-        // the transaction is deleted with its note instead of surviving it. The files are removed
-        // by the caller after this returns: a leftover file is recoverable, a row whose file is
-        // already gone is not.
-        val attachments = provider.attachmentDao().getByNoteId(note.id)
+        val attachmentDao = provider.attachmentDao()
+        val attachments = attachmentDao.getByNoteId(note.id)
         provider.instance().withTransaction {
-            provider.attachmentDao().deleteByNoteId(note.id)
+            attachmentDao.deleteByNoteId(note.id)
             provider.noteDao().deleteNote(note)
         }
         return attachments

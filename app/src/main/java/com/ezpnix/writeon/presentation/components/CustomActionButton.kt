@@ -4,8 +4,8 @@ import android.annotation.SuppressLint
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.widget.Toast
+import androidx.core.net.toUri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -45,10 +45,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
@@ -132,6 +134,8 @@ private const val MAX_CLIPBOARD_CHARS = 100_000
 @Composable
 fun TxtButton(currentText: String) {
     val context = LocalContext.current
+    // Keep completion toasts current if configuration changes while the file is being written.
+    val resources by rememberUpdatedState(LocalResources.current)
     val scope = rememberCoroutineScope()
     val defaultFileName = stringResource(R.string.default_txt_file_name)
     // The file picker returns after an arbitrary delay, during which the note can keep changing.
@@ -157,11 +161,11 @@ fun TxtButton(currentText: String) {
                         }.exceptionOrNull()
                     }
                     if (failure == null) {
-                        Toast.makeText(context, context.getString(R.string.msg_text_saved), Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, resources.getString(R.string.msg_text_saved), Toast.LENGTH_SHORT).show()
                     } else {
                         Toast.makeText(
                             context,
-                            context.getString(R.string.msg_error_saving_file, failure.message ?: ""),
+                            resources.getString(R.string.msg_error_saving_file, failure.message ?: ""),
                             Toast.LENGTH_SHORT
                         ).show()
                     }
@@ -186,15 +190,15 @@ fun TxtButton(currentText: String) {
             if (currentText.length <= MAX_CLIPBOARD_CHARS) {
                 copyToClipboard(context, currentText)
             } else {
-                Toast.makeText(context, context.getString(R.string.msg_copy_too_large), Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, resources.getString(R.string.msg_copy_too_large), Toast.LENGTH_SHORT).show()
             }
-            Toast.makeText(context, context.getString(R.string.msg_exporting), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, resources.getString(R.string.msg_exporting), Toast.LENGTH_SHORT).show()
 
             pendingText = currentText
             saveToFileLauncher.launch(defaultFileName)
         }
     ) {
-        Icon(Icons.Rounded.AddComment, contentDescription = context.getString(R.string.cd_copy_and_save))
+        Icon(Icons.Rounded.AddComment, contentDescription = stringResource(R.string.cd_copy_and_save))
     }
 }
 
@@ -272,7 +276,7 @@ fun copyToClipboard(context: Context, text: String) {
  * ever goes through the clipboard, under the user's control.
  */
 fun openTranslateApp(context: Context) {
-    val uri = Uri.parse("https://translate.google.com/?sl=auto&tl=en")
+    val uri = "https://translate.google.com/?sl=auto&tl=en".toUri()
     val intent = Intent(Intent.ACTION_VIEW, uri)
     context.startActivity(intent)
 }
@@ -309,7 +313,7 @@ fun CalculatorButton() {
 
 @Composable
 fun CalculatorUI() {
-    val context = LocalContext.current
+    val resources = LocalResources.current
     var expression by remember { mutableStateOf("") }
     var result by remember { mutableStateOf("0") }
 
@@ -352,7 +356,7 @@ fun CalculatorUI() {
                                     result = try {
                                         evalExpression(expression).toString()
                                     } catch (e: Exception) {
-                                        context.getString(R.string.error)
+                                        resources.getString(R.string.error)
                                     }
                                 }
                                 "%" -> {

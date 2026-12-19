@@ -377,6 +377,12 @@ class EncryptedAttachmentDaoTest {
 
         override suspend fun getAll(): List<Attachment> = rows.toList()
 
+        override suspend fun getLegacyImagePathPage(afterId: String, limit: Int): List<LegacyImagePathRow> =
+            rows.filter { it.type == Attachment.TYPE_IMAGE && it.id > afterId }
+                .sortedBy { it.id }
+                .take(limit)
+                .map { LegacyImagePathRow(it.id, it.path) }
+
         override suspend fun getById(id: String): Attachment? = rows.firstOrNull { it.id == id }
 
         override suspend fun getByNoteId(noteId: Int): List<Attachment> = rows.filter { it.noteId == noteId }
@@ -391,6 +397,13 @@ class EncryptedAttachmentDaoTest {
             if (item.id == failUpsertFor) throw IllegalStateException("write failed")
             rows.removeAll { it.id == item.id }
             rows += item
+        }
+
+        override suspend fun updatePathIfMatches(id: String, expectedPath: String, newPath: String): Int {
+            val index = rows.indexOfFirst { it.id == id && it.path == expectedPath }
+            if (index < 0) return 0
+            rows[index] = rows[index].copy(path = newPath)
+            return 1
         }
 
         override suspend fun updateCaptionIfMatches(
@@ -418,6 +431,24 @@ class EncryptedAttachmentDaoTest {
 
         override suspend fun setTrashedAt(ids: List<String>, trashedAt: Long?) {
             trashUpdate = ids to trashedAt
+        }
+
+        override suspend fun restoreTrashedAt(ids: List<String>, expectedTrashedAt: Long): Int {
+            val matching = rows.filter { it.id in ids && it.trashedAt == expectedTrashedAt }
+            matching.forEach { row ->
+                val index = rows.indexOfFirst { it.id == row.id }
+                if (index >= 0) rows[index] = row.copy(trashedAt = null)
+            }
+            return matching.size
+        }
+
+        override suspend fun trashIfActive(ids: List<String>, trashedAt: Long): Int {
+            val matching = rows.filter { it.id in ids && it.trashedAt == null }
+            matching.forEach { row ->
+                val index = rows.indexOfFirst { it.id == row.id }
+                if (index >= 0) rows[index] = row.copy(trashedAt = trashedAt)
+            }
+            return matching.size
         }
 
         override suspend fun deleteByNoteId(noteId: Int) {

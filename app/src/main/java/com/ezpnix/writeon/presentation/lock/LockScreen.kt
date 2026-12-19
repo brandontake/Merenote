@@ -37,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -61,6 +62,7 @@ private const val TICK_MS = 1_000L
 @Composable
 fun LockScreen(lockManager: LockManager, modifier: Modifier = Modifier) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val biometricEnabled by lockManager.biometricEnabled.collectAsStateWithLifecycle()
     val pinEnabled by lockManager.pinEnabled.collectAsStateWithLifecycle()
     val patternEnabled by lockManager.patternEnabled.collectAsStateWithLifecycle()
@@ -100,7 +102,7 @@ fun LockScreen(lockManager: LockManager, modifier: Modifier = Modifier) {
         if (unrecoverableBiometricOnly && lockManager.disableUnusableBiometricLock()) {
             Toast.makeText(
                 context,
-                context.getString(R.string.lock_biometric_only_locked_out),
+                resources.getString(R.string.lock_biometric_only_locked_out),
                 Toast.LENGTH_LONG,
             ).show()
         }
@@ -116,7 +118,7 @@ fun LockScreen(lockManager: LockManager, modifier: Modifier = Modifier) {
 
     val authenticate: () -> Unit = {
         if (activity == null) {
-            errorMessage = context.getString(R.string.lock_biometric_failed)
+            errorMessage = resources.getString(R.string.lock_biometric_failed)
         } else {
             authenticateWithBiometrics(
                 activity = activity,
@@ -131,7 +133,7 @@ fun LockScreen(lockManager: LockManager, modifier: Modifier = Modifier) {
 
                         else -> {
                             val reason = errString.toString().takeIf { it.isNotBlank() }
-                            errorMessage = reason ?: context.getString(R.string.lock_biometric_failed)
+                            errorMessage = reason ?: resources.getString(R.string.lock_biometric_failed)
                         }
                     }
                 },
@@ -168,7 +170,7 @@ fun LockScreen(lockManager: LockManager, modifier: Modifier = Modifier) {
                     lockManager.unlock()
                 } else {
                     pin = ""
-                    errorMessage = context.getString(R.string.lock_wrong_pin)
+                    errorMessage = resources.getString(R.string.lock_wrong_pin)
                 }
             }
         }
@@ -184,7 +186,7 @@ fun LockScreen(lockManager: LockManager, modifier: Modifier = Modifier) {
                     errorMessage = null
                     lockManager.unlock()
                 } else {
-                    errorMessage = context.getString(R.string.lock_wrong_pattern)
+                    errorMessage = resources.getString(R.string.lock_wrong_pattern)
                 }
             }
         }

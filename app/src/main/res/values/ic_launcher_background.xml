@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <!-- WriteOn brand background colour; keep in sync with drawable/ic_launcher_background.xml -->
-    <color name="ic_launcher_background">#FFC107</color>
-</resources>

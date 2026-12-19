@@ -45,6 +45,9 @@ class EncryptedAttachmentDao(
     override suspend fun getAll(): List<Attachment> =
         withContext(Dispatchers.IO) { delegate.getAll().map(::openCaption) }
 
+    override suspend fun getLegacyImagePathPage(afterId: String, limit: Int): List<LegacyImagePathRow> =
+        withContext(Dispatchers.IO) { delegate.getLegacyImagePathPage(afterId, limit) }
+
     override suspend fun getById(id: String): Attachment? =
         withContext(Dispatchers.IO) { delegate.getById(id)?.let(::openCaption) }
 
@@ -69,6 +72,9 @@ class EncryptedAttachmentDao(
     override suspend fun upsert(items: List<Attachment>) {
         delegate.upsert(items.map(::sealCaption))
     }
+
+    override suspend fun updatePathIfMatches(id: String, expectedPath: String, newPath: String): Int =
+        delegate.updatePathIfMatches(id, expectedPath, newPath)
 
     /** DAT-07: the caption-only compare-and-swap is a raw write; no seal may be re-applied. */
     override suspend fun updateCaptionIfMatches(
@@ -107,6 +113,12 @@ class EncryptedAttachmentDao(
 
     override suspend fun setTrashedAt(ids: List<String>, trashedAt: Long?) =
         delegate.setTrashedAt(ids, trashedAt)
+
+    override suspend fun restoreTrashedAt(ids: List<String>, expectedTrashedAt: Long): Int =
+        delegate.restoreTrashedAt(ids, expectedTrashedAt)
+
+    override suspend fun trashIfActive(ids: List<String>, trashedAt: Long): Int =
+        delegate.trashIfActive(ids, trashedAt)
 
     override suspend fun deleteByNoteId(noteId: Int) =
         delegate.deleteByNoteId(noteId)

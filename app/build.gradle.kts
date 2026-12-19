@@ -58,8 +58,8 @@ android {
         minSdk = 33
         // Google Play requires new submissions to target API 36 from 2026-08-31.
         targetSdk = 36
-        versionCode = 17
-        versionName = "2.1.0"
+        versionCode = 18
+        versionName = "2.1.1"
         // TST-01: the device-test entry point. AGP uses this for connectedDebugAndroidTest; the
         // tests under app/src/androidTest cover the parts that need real hardware (Android
         // Keystore, media encryption), which Robolectric cannot model.

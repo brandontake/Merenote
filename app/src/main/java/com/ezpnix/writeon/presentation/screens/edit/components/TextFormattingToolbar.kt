@@ -57,7 +57,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.unit.dp
 import com.ezpnix.writeon.core.attachment.AttachmentFiles
 import com.ezpnix.writeon.core.attachment.MediaVault
@@ -155,56 +157,59 @@ fun TextFormattingToolbar(viewModel: EditViewModel, modifier: Modifier = Modifie
         )
     }
 
-    val toolbarSets = remember {
+    val resources = LocalResources.current
+    val configuration = LocalConfiguration.current
+    val toolbarSets = remember(configuration, resources, colorArrow, colorIcon, viewModel, launcher) {
+        fun label(@StringRes id: Int) = resources.getString(id)
         listOf(
             // Page 0: Common Actions (5 items: Checkbox, Numbered, Bullet, Image, Mic)
             listOf(
                 ToolbarItem(
                     icon = Icons.AutoMirrored.Rounded.ArrowBackIos,
-                    contentDescription = context.getString(R.string.cd_toolbar_prev_page),
+                    contentDescription = label(R.string.cd_toolbar_prev_page),
                     color = colorArrow,
                     enabled = false,
                 ) {},
-                ToolbarItem(Icons.Rounded.CheckBox, context.getString(R.string.fmt_checkbox), color = colorIcon) {
+                ToolbarItem(Icons.Rounded.CheckBox, label(R.string.fmt_checkbox), color = colorIcon) {
                     viewModel.insertText("[x] \n[ ] ")
                 },
-                ToolbarItem(Icons.Rounded.FormatListNumbered, context.getString(R.string.fmt_order_list), color = colorIcon) {
+                ToolbarItem(Icons.Rounded.FormatListNumbered, label(R.string.fmt_order_list), color = colorIcon) {
                     viewModel.insertNumberedText()
                 },
-                ToolbarItem(Icons.AutoMirrored.Rounded.ViewList, context.getString(R.string.fmt_bullet_list), color = colorIcon) {
+                ToolbarItem(Icons.AutoMirrored.Rounded.ViewList, label(R.string.fmt_bullet_list), color = colorIcon) {
                     viewModel.insertText("- ")
                 },
-                ToolbarItem(Icons.Rounded.Image, context.getString(R.string.fmt_insert_image), color = colorIcon) {
+                ToolbarItem(Icons.Rounded.Image, label(R.string.fmt_insert_image), color = colorIcon) {
                     launcher.launch("image/*")
                 },
-                ToolbarItem(Icons.Rounded.Mic, context.getString(R.string.fmt_record_audio), color = colorIcon) {
+                ToolbarItem(Icons.Rounded.Mic, label(R.string.fmt_record_audio), color = colorIcon) {
                     showRecordAudioDialog = true
                 },
-                ToolbarItem(Icons.AutoMirrored.Rounded.ArrowForwardIos, context.getString(R.string.cd_toolbar_next_page), color = colorArrow) {
+                ToolbarItem(Icons.AutoMirrored.Rounded.ArrowForwardIos, label(R.string.cd_toolbar_next_page), color = colorArrow) {
                     currentIndex++
                 },
             ),
             // Page 1: Structure & Typography (5 items: Heading, Link, Divider, Quote, Code)
             listOf(
-                ToolbarItem(Icons.AutoMirrored.Rounded.ArrowBackIos, context.getString(R.string.cd_toolbar_prev_page), color = colorArrow) {
+                ToolbarItem(Icons.AutoMirrored.Rounded.ArrowBackIos, label(R.string.cd_toolbar_prev_page), color = colorArrow) {
                     currentIndex--
                 },
-                ToolbarItem(Icons.Rounded.Title, context.getString(R.string.fmt_heading), color = colorIcon) {
+                ToolbarItem(Icons.Rounded.Title, label(R.string.fmt_heading), color = colorIcon) {
                     viewModel.insertText("## ", newLine = true)
                 },
-                ToolbarItem(Icons.Rounded.Link, context.getString(R.string.fmt_link), color = colorIcon) {
+                ToolbarItem(Icons.Rounded.Link, label(R.string.fmt_link), color = colorIcon) {
                     viewModel.insertText("[](url)", offset = -5, newLine = false)
                 },
-                ToolbarItem(Icons.Rounded.HorizontalRule, context.getString(R.string.fmt_divider), color = colorIcon) {
+                ToolbarItem(Icons.Rounded.HorizontalRule, label(R.string.fmt_divider), color = colorIcon) {
                     viewModel.insertText("\n---\n", newLine = false)
                 },
-                ToolbarItem(Icons.Rounded.FormatQuote, context.getString(R.string.fmt_quote), color = colorIcon) {
+                ToolbarItem(Icons.Rounded.FormatQuote, label(R.string.fmt_quote), color = colorIcon) {
                     viewModel.insertText("> ", newLine = true)
                 },
-                ToolbarItem(Icons.Rounded.Terminal, context.getString(R.string.fmt_code_block), color = colorIcon) {
+                ToolbarItem(Icons.Rounded.Terminal, label(R.string.fmt_code_block), color = colorIcon) {
                     viewModel.insertText("```\n\n```", -4)
                 },
-                ToolbarItem(Icons.AutoMirrored.Rounded.ArrowForwardIos, context.getString(R.string.cd_toolbar_next_page), color = colorArrow) {
+                ToolbarItem(Icons.AutoMirrored.Rounded.ArrowForwardIos, label(R.string.cd_toolbar_next_page), color = colorArrow) {
                     currentIndex++
                 },
             ),
@@ -214,52 +219,52 @@ fun TextFormattingToolbar(viewModel: EditViewModel, modifier: Modifier = Modifie
             // it shares a page with the other block-level insertions, and its icon no longer has to
             // double as the code-block button.
             listOf(
-                ToolbarItem(Icons.AutoMirrored.Rounded.ArrowBackIos, context.getString(R.string.cd_toolbar_prev_page), color = colorArrow) {
+                ToolbarItem(Icons.AutoMirrored.Rounded.ArrowBackIos, label(R.string.cd_toolbar_prev_page), color = colorArrow) {
                     currentIndex--
                 },
-                ToolbarItem(Icons.Rounded.FormatBold, context.getString(R.string.fmt_bold), color = colorIcon) {
+                ToolbarItem(Icons.Rounded.FormatBold, label(R.string.fmt_bold), color = colorIcon) {
                     viewModel.applyFormat("**")
                 },
-                ToolbarItem(Icons.Rounded.FormatItalic, context.getString(R.string.fmt_italic), color = colorIcon) {
+                ToolbarItem(Icons.Rounded.FormatItalic, label(R.string.fmt_italic), color = colorIcon) {
                     viewModel.applyFormat("*")
                 },
-                ToolbarItem(Icons.Rounded.FormatUnderlined, context.getString(R.string.fmt_underline), color = colorIcon) {
+                ToolbarItem(Icons.Rounded.FormatUnderlined, label(R.string.fmt_underline), color = colorIcon) {
                     viewModel.applyFormat("_")
                 },
-                ToolbarItem(Icons.Rounded.StrikethroughS, context.getString(R.string.fmt_strikethrough), color = colorIcon) {
+                ToolbarItem(Icons.Rounded.StrikethroughS, label(R.string.fmt_strikethrough), color = colorIcon) {
                     viewModel.applyFormat("~~")
                 },
-                ToolbarItem(Icons.Rounded.AutoFixHigh, context.getString(R.string.fmt_highlight), color = colorIcon) {
+                ToolbarItem(Icons.Rounded.AutoFixHigh, label(R.string.fmt_highlight), color = colorIcon) {
                     viewModel.applyFormat("==")
                 },
-                ToolbarItem(Icons.AutoMirrored.Rounded.ArrowForwardIos, context.getString(R.string.cd_toolbar_next_page), color = colorArrow) {
+                ToolbarItem(Icons.AutoMirrored.Rounded.ArrowForwardIos, label(R.string.cd_toolbar_next_page), color = colorArrow) {
                     currentIndex++
                 },
             ),
             // Page 3: Blocks and literal text (inline code, table, indent, escape, date/time).
             listOf(
-                ToolbarItem(Icons.AutoMirrored.Rounded.ArrowBackIos, context.getString(R.string.cd_toolbar_prev_page), color = colorArrow) {
+                ToolbarItem(Icons.AutoMirrored.Rounded.ArrowBackIos, label(R.string.cd_toolbar_prev_page), color = colorArrow) {
                     currentIndex--
                 },
-                ToolbarItem(Icons.Rounded.Code, context.getString(R.string.fmt_inline_code), color = colorIcon) {
+                ToolbarItem(Icons.Rounded.Code, label(R.string.fmt_inline_code), color = colorIcon) {
                     viewModel.applyFormat("`")
                 },
-                ToolbarItem(Icons.Rounded.TableChart, context.getString(R.string.fmt_table), color = colorIcon) {
+                ToolbarItem(Icons.Rounded.TableChart, label(R.string.fmt_table), color = colorIcon) {
                     viewModel.insertTable()
                 },
-                ToolbarItem(Icons.Rounded.FormatIndentIncrease, context.getString(R.string.fmt_indent), color = colorIcon) {
+                ToolbarItem(Icons.Rounded.FormatIndentIncrease, label(R.string.fmt_indent), color = colorIcon) {
                     viewModel.applyIndent()
                 },
-                ToolbarItem(Icons.Rounded.DataObject, context.getString(R.string.fmt_escape), color = colorIcon) {
+                ToolbarItem(Icons.Rounded.DataObject, label(R.string.fmt_escape), color = colorIcon) {
                     viewModel.applyEscape()
                 },
-                ToolbarItem(Icons.Rounded.AccessTime, context.getString(R.string.fmt_insert_datetime), color = colorIcon) {
+                ToolbarItem(Icons.Rounded.AccessTime, label(R.string.fmt_insert_datetime), color = colorIcon) {
                     val dateTime = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"))
                     viewModel.insertText(dateTime, newLine = false)
                 },
                 ToolbarItem(
                     icon = Icons.AutoMirrored.Rounded.ArrowForwardIos,
-                    contentDescription = context.getString(R.string.cd_toolbar_next_page),
+                    contentDescription = label(R.string.cd_toolbar_next_page),
                     color = colorArrow,
                     enabled = false,
                 ) {},

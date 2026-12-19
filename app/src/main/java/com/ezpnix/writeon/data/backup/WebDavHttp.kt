@@ -41,6 +41,9 @@ internal object WebDavHttp {
     /** How long the socket may stall while waiting for the next byte of a response. */
     const val READ_TIMEOUT_SECONDS = 60L
 
+    /** Maximum whole-call duration for downloads whose size is not known from response headers. */
+    const val UNKNOWN_SIZE_TRANSFER_TIMEOUT_SECONDS = 43_200L
+
     /**
      * Hard ceiling for a *metadata* call (HEAD/PROPFIND/MOVE/DELETE), including a small body.
      *
@@ -87,16 +90,17 @@ internal object WebDavHttp {
     /**
      * SYN-7: a client whose whole-call ceiling is scaled to the transfer.
      *
-     * [expectedBytes] null means "the size is not known before the response headers arrive" (the
-     * restore download): the call then has no whole-call ceiling at all, because any fixed value
-     * either truncates a legitimate large archive or is meaningless. Connect/read/write timeouts
-     * stay in force, so a stalled socket is still detected. The clone shares the connection pool
-     * and dispatcher of [client].
+     * [expectedBytes] null means the server did not provide a reliable size before the response
+     * headers arrived (the restore download). These calls use a finite upper bound so a server
+     * cannot keep WorkManager occupied indefinitely by slowly dripping bytes. Known-size transfers
+     * use a throughput-based budget. The clone shares the connection pool and dispatcher of [client].
      */
     fun clientForTransfer(expectedBytes: Long?): OkHttpClient {
         val base = client()
         return if (expectedBytes == null) {
-            base.newBuilder().callTimeout(0, TimeUnit.MILLISECONDS).build()
+            base.newBuilder()
+                .callTimeout(UNKNOWN_SIZE_TRANSFER_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                .build()
         } else {
             base.newBuilder()
                 .callTimeout(WebDavTransferTimeouts.secondsFor(expectedBytes), TimeUnit.SECONDS)

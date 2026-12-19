@@ -10,9 +10,11 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ezpnix.writeon.R
-import com.ezpnix.writeon.core.security.DecryptionResult
+import com.ezpnix.writeon.core.util.RestoreCoordinator
 import com.ezpnix.writeon.domain.model.Note
+import com.ezpnix.writeon.domain.model.NoteListMetadata
 import com.ezpnix.writeon.domain.usecase.NoteUseCase
+import com.ezpnix.writeon.core.security.DecryptionResult
 import com.ezpnix.writeon.core.security.EncryptionHelper
 import com.ezpnix.writeon.core.util.NoteBodyEditLock
 import com.ezpnix.writeon.presentation.lock.LockManager
@@ -23,18 +25,20 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 
 /**
@@ -82,14 +86,9 @@ class HomeViewModel @Inject constructor(
      * backspace. The scan now runs after the typing settles, on [Dispatchers.Default], and the
      * previous result stays published while the next one is computed.
      *
-     * Seeded from the list [NoteUseCase] already holds: starting at `emptyList()` made the first
-     * frame after the library loaded (or after a rotation/navigation back) draw the "no notes"
-     * placeholder until the reconstructed pipeline caught up. A blank query skips the pipeline
-     * entirely - see [observeSearch] and [changeSearchQuery].
-     *
      * The tag filter and sort still belong to the screen: they apply on top of this narrowed list.
      */
-    private val _filteredNotes = mutableStateOf(noteUseCase.notes)
+    private val _filteredNotes = mutableStateOf(emptyList<Note>())
     val filteredNotes: State<List<Note>> get() = _filteredNotes
 
     /** Guards the narrowing state below; both collectors map on Default and can overlap. */
@@ -103,15 +102,41 @@ class HomeViewModel @Inject constructor(
     var selectedTagsToRemove = mutableStateListOf<String>()
     var currentFilter = mutableStateOf("all")
 
-    // T4: the home composable reads these through its ViewModel instead of reaching into the use
-    // case. The underlying properties are still Compose state, so recomposition behaviour is
-    // unchanged; what changes is that presentation no longer knows about NoteUseCase.
-    val notes: List<Note> get() = noteUseCase.notes
-    val tags: List<String> get() = noteUseCase.tags
-    val hiddenVaultCount: Int get() = noteUseCase.hiddenVaultCount
-    val decryptionResult get() = noteUseCase.decryptionResult
+    private fun updateHomeMetadata(rows: List<NoteListMetadata>) {
+        activeMetadata.value = rows.filterNot { it.trashed }
+        activeVaultVisible.value = !lockManager.isLocked.value && lockManager.vaultSessionActive.value
+    }
+
+    private class NoteWindow {
+        val state = mutableStateOf(NoteWindowState())
+        var job: Job? = null
+        var appendJob: Job? = null
+        val readMutex = Mutex()
+    }
+
+    private val activeWindow = NoteWindow()
+    private val trashWindow = NoteWindow()
+    private val activeMetadata = mutableStateOf(emptyList<NoteListMetadata>())
+    private var activeVaultVisible = mutableStateOf(false)
+    internal val activePage: NoteWindowState get() = activeWindow.state.value
+    internal val trashPage: NoteWindowState get() = trashWindow.state.value
+    val notes: List<Note> get() = activePage.notes
+    val tagCounts: Map<String, Int> get() = drawerMetadata.value.tagCounts
+    val tags: List<String> get() = drawerMetadata.value.tags
+    val activeNoteCount: Int get() = drawerMetadata.value.noteCount
+    val pinnedNoteCount: Int get() = drawerMetadata.value.pinnedCount
+    val untaggedNoteCount: Int get() = drawerMetadata.value.untaggedCount
+    val hiddenVaultCount: Int get() = if (activeVaultVisible.value) activePage.hiddenVaultCount
+        else activeMetadata.value.count { it.encrypted }
     val decryptFailedCount get() = noteUseCase.decryptFailedCount
-    val trashedNotesFlow get() = noteUseCase.getTrashedNotesFlow()
+    val trashSelection = mutableStateListOf<Note>()
+    private val drawerMetadata = androidx.compose.runtime.derivedStateOf {
+        val rows = activeMetadata.value
+        val visible = if (activeVaultVisible.value) rows else rows.filterNot { it.encrypted }
+        val tags = rows.flatMap { it.tags }.map { it.trim().lowercase() }.filter { it.isNotBlank() }.distinct().sorted()
+        val counts = visible.flatMap { row -> row.tags.map { it.trim().lowercase() }.distinct() }.groupingBy { it }.eachCount()
+        DrawerMetadata(tags, counts, visible.size, visible.count { it.pinned }, visible.count { it.tags.isEmpty() })
+    }
     /**
      * PERF-07: collected by the drawer for its badge. Lazily kept as one instance so a
      * recomposition of the drawer cannot restart the collection with a brand-new cold flow.
@@ -130,32 +155,157 @@ class HomeViewModel @Inject constructor(
     private val cardEditMutex = NoteBodyEditLock.mutex
 
     init {
-        // PERF-3: the one collector pair for the whole app. Room's own emission is what refreshes
-        // the list after a pin/tag/delete, so those actions no longer restart it (see the methods
-        // below); restarting was re-querying and re-decrypting the library after every change.
-        noteUseCase.observe()
         observeSearch()
-        observeLockState()
     }
 
-    /**
-     * SEC-09: this screen holds decrypted copies the lock manager does not know about.
-     *
-     * [selectedNotes] and the narrowed search result are `Note` objects with plaintext names and
-     * bodies, captured before the lock. `NoteUseCase.clearSensitiveState` drops its own list, but
-     * these references would keep the same strings alive. Both are cleared the moment the app locks
-     * or the Vault session ends; the shared collectors repopulate the feed after an unlock.
-     */
-    private fun observeLockState() {
-        viewModelScope.launch {
-            lockManager.isLocked.collect { locked ->
-                if (locked) clearDecryptedSelection()
+    fun startActiveNotes() = startPaging(activeWindow, false)
+    fun startTrashNotes() = startPaging(trashWindow, true)
+    fun loadMoreActiveNotes() = requestPage(activeWindow, false)
+
+    private var leadingNoteJob: Job? = null
+    private var leadingNoteId: Int? = null
+    private val leadingNoteResult = mutableStateOf<Pair<Int, Note?>?>(null)
+    internal val leadingNote: Note? get() = leadingNoteResult.value?.second
+    internal val unavailableRevealId: Int? get() = leadingNoteResult.value?.let { (id, note) ->
+        id.takeIf { note == null }
+    }
+
+    internal fun revealNewNote(noteId: Int) {
+        if (noteId <= 0 || leadingNoteId == noteId) return
+        dismissLeadingNote()
+        leadingNoteId = noteId
+        leadingNoteJob = viewModelScope.launch {
+            combine(
+                lockManager.isLocked, RestoreCoordinator.restoring, lockManager.vaultSessionActive,
+                noteUseCase.noteVisibilityRevision, noteUseCase.noteListRevisionFlow,
+            ) { locked, restoring, vault, revision, _ -> PageAccess(!locked && !restoring, vault, revision) }
+                .collectLatest { access ->
+                    if (!access.allowed || !access.vault && leadingNote?.encrypted == true) {
+                        leadingNoteResult.value = null
+                    }
+                    if (!access.allowed) return@collectLatest
+                    val note = try {
+                        // The single-row flow may not emit if Undo already deleted the row.
+                        withTimeoutOrNull(3_000) { noteUseCase.getEditableNote(noteId) }
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (error: Exception) {
+                        Log.w(TAG, "Could not read the new note for Home", error)
+                        null
+                    }
+                    if (hasPageAccess(access)) {
+                        leadingNoteResult.value = noteId to note?.takeIf { !it.encrypted || access.vault }
+                    }
+                }
+        }
+    }
+
+    internal fun dismissLeadingNote() {
+        leadingNoteJob?.cancel()
+        leadingNoteJob = null
+        leadingNoteId = null
+        leadingNoteResult.value = null
+    }
+    fun loadMoreTrashNotes() = requestPage(trashWindow, true)
+
+    private fun startPaging(window: NoteWindow, trashed: Boolean) {
+        noteUseCase.observePagedLists()
+        if (window.job != null) return
+        window.job = viewModelScope.launch {
+            combine(lockManager.isLocked, RestoreCoordinator.restoring, lockManager.vaultSessionActive,
+                noteUseCase.noteVisibilityRevision, noteUseCase.noteListRevisionFlow) { locked, restoring, vault, revision, _ ->
+                PageAccess(!locked && !restoring, vault, revision)
+            }.collectLatest { access ->
+                val previous = window.state.value
+                if (!access.allowed) {
+                    window.state.value = NoteWindowState(visibleLimit = previous.visibleLimit)
+                    if (trashed) trashSelection.clear() else {
+                        activeMetadata.value = emptyList()
+                        clearDecryptedSelection()
+                    }
+                    return@collectLatest
+                }
+                if (!access.vault && previous.notes.any { it.encrypted }) {
+                    window.state.value = NoteWindowState(visibleLimit = previous.visibleLimit)
+                }
+
+                combine(
+                    noteUseCase.observeNoteListMetadata(),
+                    noteUseCase.noteListRevisionFlow,
+                ) { rows, _ -> rows }.collect { rows ->
+                    if (!hasPageAccess(access)) return@collect
+                    if (!trashed) {
+                        updateHomeMetadata(rows)
+                        activeVaultVisible.value = access.vault
+                    }
+                    readWindow(window, trashed, access, refresh = true)
+                }
             }
         }
-        viewModelScope.launch {
-            lockManager.vaultSessionActive.collect { active ->
-                if (!active) clearDecryptedSelection()
-            }
+    }
+
+    private fun currentPageAccess() = PageAccess(
+        !lockManager.isLocked.value && !RestoreCoordinator.restoring.value,
+        lockManager.vaultSessionActive.value, noteUseCase.noteVisibilityRevision.value,
+    )
+
+    private fun hasPageAccess(access: PageAccess) = access.allowed && access == currentPageAccess()
+
+    private fun requestPage(window: NoteWindow, trashed: Boolean) {
+        val access = currentPageAccess()
+        val state = window.state.value
+        if (!access.allowed || window.appendJob?.isActive == true || !state.hasMore && !state.failed) return
+        window.appendJob = viewModelScope.launch { readWindow(window, trashed, access, refresh = false) }
+    }
+
+    private suspend fun readWindow(
+        window: NoteWindow,
+        trashed: Boolean,
+        access: PageAccess,
+        refresh: Boolean,
+    ): Unit = window.readMutex.withLock {
+        if (!hasPageAccess(access)) return@withLock
+        val before = window.state.value
+        val reload = refresh || before.failed
+        if (!reload && !before.hasMore) return@withLock
+        window.state.value = before.copy(loading = true, failed = false)
+        try {
+            val targetCount = if (reload) before.visibleLimit else PAGE_SIZE
+            val loaded = ArrayList<Note>(targetCount)
+            var cursor = if (reload) 0 else before.lastRowId
+            var hasMore: Boolean
+            var hiddenCount = if (reload) 0 else before.hiddenVaultCount
+            var lastRowId = cursor
+            do {
+                val page = if (trashed) {
+                    noteUseCase.getTrashedNotesPage(cursor, PAGE_SIZE, access.vault)
+                } else {
+                    noteUseCase.getActiveNotesPage(cursor, PAGE_SIZE, access.vault)
+                }
+                if (!hasPageAccess(access)) return@withLock
+                loaded += page.notes
+                hiddenCount += page.hiddenVaultCount
+                lastRowId = page.lastRowId
+                hasMore = page.hasMore
+                cursor = page.lastRowId
+            } while (hasMore && loaded.size < targetCount)
+            val merged = if (reload) loaded else (before.notes + loaded).distinctBy { it.id }
+            if (!hasPageAccess(access)) return@withLock
+            window.state.value = NoteWindowState(
+                notes = merged,
+                lastRowId = lastRowId,
+                hasMore = hasMore,
+                loading = false,
+                failed = false,
+                hiddenVaultCount = hiddenCount,
+                visibleLimit = maxOf(before.visibleLimit, merged.size),
+            )
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            Log.w(TAG, "Could not load ${if (trashed) "trash" else "active"} notes page", error)
+            val current = window.state.value
+            window.state.value = current.copy(loading = false, failed = true)
         }
     }
 
@@ -183,7 +333,7 @@ class HomeViewModel @Inject constructor(
      */
     private fun observeSearch() {
         viewModelScope.launch {
-            snapshotFlow { noteUseCase.notes to _searchQuery.value }
+            snapshotFlow { activePage.notes to _searchQuery.value }
                 .distinctUntilChanged()
                 .collectLatest { (notes, query) ->
                     if (query.isBlank()) {
@@ -343,15 +493,7 @@ class HomeViewModel @Inject constructor(
                 // SEC-02: remember what this attempt replaced. A failure restores that session
                 // instead of blindly clearing whatever is loaded by then.
                 val previous = lockManager.beginVaultAttempt(password)
-                // Raw rows on purpose: EncryptedNoteDao hands vault rows through verbatim, so the
-                // description is the ciphertext decrypt() can authenticate the candidate against.
-                val sample = withContext(Dispatchers.IO) {
-                    runCatching {
-                        noteUseCase.getAllNotesFlow().first()
-                            .firstOrNull { it.encrypted && (it.description.isNotBlank() || it.name.isNotBlank()) }
-                    }.getOrNull()
-                }
-                val ciphertext = sample?.let { if (it.description.isNotBlank()) it.description else it.name }
+                val ciphertext = noteUseCase.getVaultCiphertextSample()
                 val verified = if (ciphertext == null) {
                     // No Vault row exists to authenticate against (nothing was ever sealed); keeping
                     // the passphrase is harmless and matches the old behaviour.
@@ -400,10 +542,8 @@ class HomeViewModel @Inject constructor(
 
     fun changeSearchQuery(newValue: String) {
         _searchQuery.value = newValue
-        // PERF-04: clearing the field shows the whole library in this frame instead of waiting for
-        // the collector to observe the new query. Done under a blank query only; a narrowing query
-        // keeps the previous result until its scan finishes.
-        if (newValue.isBlank()) _filteredNotes.value = notes
+        // PERF-04: clearing the field shows the current loaded window in this frame.
+        if (newValue.isBlank()) _filteredNotes.value = activePage.notes
     }
 
     fun setFilter(filter: String) {
@@ -559,11 +699,11 @@ class HomeViewModel @Inject constructor(
             if (updatedNotes.isNotEmpty()) {
                 // Tags only; never write back a body from this selection snapshot.
                 updatedNotes.forEach { noteUseCase.setTags(it.id, it.tags) }
-                // The tag index has to be rebuilt from the persisted rows, so re-read them instead
-                // of patching in memory. `first()` is a suspend call, so this reads the flow
-                // without blocking a thread the way `runBlocking` did.
-                val currentNotes = noteUseCase.getAllNotesFlow().first()
+                // Metadata is projected from Room without note bodies, so rebuilding the drawer/tag
+                // index does not defeat the page-based content reads.
+                val currentNotes = noteUseCase.observeNoteListMetadata().first()
                 val newTags = currentNotes.flatMap { it.tags }.map { it.trim().lowercase() }.distinct().sorted()
+                updateHomeMetadata(currentNotes)
                 noteUseCase.updateTags(newTags)
                 launch(Dispatchers.Main) {
                     Toast.makeText(
@@ -597,7 +737,7 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch(Dispatchers.IO) {
             noteUseCase.deleteTagsFromNotes(targets)
             launch(Dispatchers.Main) {
-                val plan = planTagDeletion(targets, currentFilter.value, noteUseCase.tags)
+                val plan = planTagDeletion(targets, currentFilter.value, tags)
                 val message = when (val feedback = plan.feedback) {
                     TagDeletionFeedback.None -> null
                     is TagDeletionFeedback.Single -> if (feedback.stillInUse) {
@@ -692,11 +832,32 @@ class HomeViewModel @Inject constructor(
 
     private companion object {
         const val TAG = "HomeViewModel"
+        const val PAGE_SIZE = 50
 
         /** PERF-04: long enough to swallow a typing burst, short enough to feel live. */
         const val SEARCH_DEBOUNCE_MS = 180L
     }
 }
+
+internal data class NoteWindowState(
+    val notes: List<Note> = emptyList(),
+    val lastRowId: Int = 0,
+    val hasMore: Boolean = true,
+    val loading: Boolean = false,
+    val failed: Boolean = false,
+    val hiddenVaultCount: Int = 0,
+    val visibleLimit: Int = 0,
+)
+
+private data class PageAccess(val allowed: Boolean, val vault: Boolean, val revision: Int)
+
+private data class DrawerMetadata(
+    val tags: List<String>,
+    val tagCounts: Map<String, Int>,
+    val noteCount: Int,
+    val pinnedCount: Int,
+    val untaggedCount: Int,
+)
 
 /**
  * R4-04: runs a card write, reporting a non-cancellation failure instead of letting it escape.

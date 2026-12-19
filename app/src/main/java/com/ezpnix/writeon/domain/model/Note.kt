@@ -7,6 +7,15 @@ import androidx.room.PrimaryKey
 import androidx.room.TypeConverters
 import com.ezpnix.writeon.core.database.Converters
 
+/** List metadata without note titles or bodies. */
+data class NoteListMetadata(
+    val id: Int,
+    val encrypted: Boolean,
+    val trashed: Boolean,
+    val pinned: Boolean,
+    val tags: List<String>,
+)
+
 /**
  * The three columns the list screens filter and sort on, indexed as of database v10.
  *

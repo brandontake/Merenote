@@ -60,6 +60,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -79,6 +80,7 @@ fun AudioRecordDialog(
     onAudioRecorded: (File) -> Unit
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val recorderManager = remember { AudioRecorderManager(context) }
     var isRecording by remember { mutableStateOf(false) }
     var elapsedSeconds by remember { mutableIntStateOf(0) }
@@ -101,7 +103,7 @@ fun AudioRecordDialog(
             if (started) {
                 isRecording = true
             } else {
-                Toast.makeText(context, context.getString(R.string.record_audio_failed), Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, resources.getString(R.string.record_audio_failed), Toast.LENGTH_SHORT).show()
                 onDismiss()
             }
         }
@@ -113,7 +115,7 @@ fun AudioRecordDialog(
         if (isGranted) {
             beginRecording()
         } else {
-            Toast.makeText(context, context.getString(R.string.record_audio_permission_denied), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, resources.getString(R.string.record_audio_permission_denied), Toast.LENGTH_SHORT).show()
             onDismiss()
         }
     }
@@ -285,7 +287,7 @@ fun AudioRecordDialog(
                                 if (file != null && file.exists() && file.length() > 0) {
                                     onAudioRecorded(file)
                                 } else {
-                                    Toast.makeText(context, context.getString(R.string.record_audio_failed), Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, resources.getString(R.string.record_audio_failed), Toast.LENGTH_SHORT).show()
                                 }
                                 onDismiss()
                             }

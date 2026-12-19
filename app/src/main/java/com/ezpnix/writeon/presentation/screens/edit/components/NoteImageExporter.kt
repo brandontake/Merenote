@@ -1,5 +1,7 @@
 package com.ezpnix.writeon.presentation.screens.edit.components
 
+import androidx.core.graphics.scale
+import androidx.core.graphics.get
 import android.content.ContentValues
 import android.content.Context
 import android.app.ActivityManager
@@ -364,8 +366,7 @@ private fun ImageBitmap.looksEmpty(): Boolean {
     if (width <= 0 || height <= 0) return true
     return try {
         val source = asAndroidBitmap()
-        val scaled = Bitmap.createScaledBitmap(
-            source,
+        val scaled = source.scale(
             BLANK_SAMPLE_COLUMNS,
             BLANK_SAMPLE_ROWS,
             true
@@ -373,7 +374,7 @@ private fun ImageBitmap.looksEmpty(): Boolean {
         var visible = false
         loop@ for (y in 0 until scaled.height) {
             for (x in 0 until scaled.width) {
-                if (((scaled.getPixel(x, y) ushr 24) and 0xFF) > 2) {
+                if (((scaled.get(x, y) ushr 24) and 0xFF) > 2) {
                     visible = true
                     break@loop
                 }

@@ -7,11 +7,22 @@ import androidx.room.Query
 import com.ezpnix.writeon.domain.model.Attachment
 import kotlinx.coroutines.flow.Flow
 
+/** Projection deliberately excludes caption so migrations never decrypt/read user text. */
+data class LegacyImagePathRow(val id: String, val path: String)
+
 @Dao
 interface AttachmentDao {
 
     @Query("SELECT * FROM attachments")
     suspend fun getAll(): List<Attachment>
+
+    /** Raw, caption-free keyset page for the external image migration. */
+    @Query(
+        "SELECT `attachment-id` AS id, path FROM attachments " +
+            "WHERE `type` = 'image' AND `attachment-id` > :afterId " +
+            "ORDER BY `attachment-id` LIMIT :limit"
+    )
+    suspend fun getLegacyImagePathPage(afterId: String, limit: Int): List<LegacyImagePathRow>
 
     @Query("SELECT * FROM attachments WHERE `attachment-id` = :id LIMIT 1")
     suspend fun getById(id: String): Attachment?
@@ -28,8 +39,10 @@ interface AttachmentDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(item: Attachment)
 
-    /**
-     * DAT-07: rewrites one caption only while the row still holds the bytes that were read.
+    @Query("UPDATE attachments SET path = :newPath WHERE `attachment-id` = :id AND path = :expectedPath")
+    suspend fun updatePathIfMatches(id: String, expectedPath: String, newPath: String): Int
+
+    /** DAT-07: rewrites one caption only while the row still holds the bytes that were read.
      *
      * The caption sweep used to read every row and write each one back as a full-row `REPLACE`. A
      * user can trash or delete an attachment while that sweep runs: the stale entity then brought
@@ -68,6 +81,14 @@ interface AttachmentDao {
 
     @Query("UPDATE attachments SET trashed_at = :trashedAt WHERE `attachment-id` IN (:ids)")
     suspend fun setTrashedAt(ids: List<String>, trashedAt: Long?)
+
+    /** DAT-13: restore only rows carrying the exact save's trash timestamp. */
+    @Query("UPDATE attachments SET trashed_at = NULL WHERE `attachment-id` IN (:ids) AND trashed_at = :expectedTrashedAt")
+    suspend fun restoreTrashedAt(ids: List<String>, expectedTrashedAt: Long): Int
+
+    /** DAT-13: stamps only currently-live rows and returns the shared timestamp used. */
+    @Query("UPDATE attachments SET trashed_at = :trashedAt WHERE `attachment-id` IN (:ids) AND trashed_at IS NULL")
+    suspend fun trashIfActive(ids: List<String>, trashedAt: Long): Int
 
     @Query("DELETE FROM attachments WHERE `note-id` = :noteId")
     suspend fun deleteByNoteId(noteId: Int)

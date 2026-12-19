@@ -31,7 +31,12 @@ import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.InternalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -176,8 +181,8 @@ open class WebDAVRestoreWorker(
 
     /**
      * W10/W11: downloads use the shared client's timeout/redirect policy via
-     * [WebDavHttp.clientForTransfer], which adds the SYN-7 transfer budget (or removes the
-     * whole-call ceiling when the size is not known yet) without following a redirect.
+     * [WebDavHttp.clientForTransfer], which adds the SYN-7 transfer budget for known sizes and a
+     * finite upper bound for downloads whose size is unknown, without following redirects.
      */
 
     /** Main-looper handler used to post the post-restore restart after the result is recorded. */
@@ -228,6 +233,7 @@ open class WebDAVRestoreWorker(
         return failWithToast(R.string.cloud_webdav_redirect_refused)
     }
 
+    @OptIn(InternalCoroutinesApi::class)
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         val tempEncryptedFile = File(applicationContext.cacheDir, BACKUP_FILENAME)
         try {
@@ -261,11 +267,19 @@ open class WebDAVRestoreWorker(
 
             var downloadedEtag: String? = null
             var downloadedLastModified: String? = null
-            // SYN-7: an archive with recordings can be hundreds of megabytes, and its size is not
-            // known before the response headers arrive. The download therefore has no whole-call
-            // ceiling; the read timeout still ends a stalled connection, and copyWithLimit ends an
-            // oversized body.
-            WebDavHttp.clientForTransfer(expectedBytes = null).newCall(request).execute().use { response ->
+            // Link cancellation to the blocking OkHttp call. The worker's cancellation signal does
+            // not interrupt InputStream.read() on its own, and a long transfer deadline must not
+            // keep a cancelled restore alive. The enclosing finally still deletes the temp archive.
+            val downloadCall = WebDavHttp.clientForTransfer(expectedBytes = null).newCall(request)
+            val downloadContext = currentCoroutineContext()
+            val cancellationHandle = downloadContext[Job]?.invokeOnCompletion(
+                onCancelling = true, invokeImmediately = true,
+            ) { cause ->
+                if (cause != null) downloadCall.cancel()
+            }
+            try {
+                downloadContext.ensureActive()
+                downloadCall.execute().use { response ->
                 if (!response.isSuccessful) {
                     // W11 first: a redirect is never worth another attempt, and 401/403/404 are
                     // terminal too (W9) - the same request cannot start working on its own.
@@ -309,7 +323,11 @@ open class WebDAVRestoreWorker(
                     Log.e(TAG, "Restore download exceeded the archive size limit", e)
                     return@withContext failWithToast(R.string.cloud_restore_too_large)
                 }
+                }
+            } finally {
+                cancellationHandle?.dispose()
             }
+            downloadContext.ensureActive()
 
             // W6: record what the archive claims about itself *before* anything is replaced. A
             // legacy archive without a manifest is perfectly legal - it simply has no known age.
@@ -404,7 +422,10 @@ open class WebDAVRestoreWorker(
                     else -> R.string.cloud_restore_incompatible_db
                 }
             )
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: IOException) {
+            currentCoroutineContext().ensureActive()
             // A wrong passphrase surfaces as an IOException wrapping the crypto failure (the
             // streaming cipher stream rethrows it); retrying would spin on every run, so it is
             // terminal. A real network/IO problem still deserves a retry - but a bounded one (W9).

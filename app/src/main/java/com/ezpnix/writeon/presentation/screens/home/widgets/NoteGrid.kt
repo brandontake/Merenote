@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
@@ -30,7 +31,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -46,6 +49,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.first
 import com.ezpnix.writeon.R
 import com.ezpnix.writeon.domain.model.Note
 import com.ezpnix.writeon.presentation.components.getNoteEnterAnimation
@@ -67,26 +72,44 @@ fun NotesGrid(
     onPinNote: (Note) -> Unit = {},
     onTagNote: (Note) -> Unit = {},
     swipeEnabled: Boolean = true,
-    onAttachmentDelete: ((String) -> Unit)? = null
+    onAttachmentDelete: ((String) -> Unit)? = null,
+    /** Invoked near the end of the loaded window; null keeps static-list consumers unchanged. */
+    onLoadMore: (() -> Unit)? = null,
+    leadingNote: Note? = null,
+    gridState: LazyStaggeredGridState = rememberLazyStaggeredGridState(),
+    revealNoteId: Int? = null,
+    onNoteRevealed: ((Int) -> Unit)? = null,
 ) {
-    // Splitting the note list is pure work over the whole list: keep it tied to `notes` instead of
-    // redoing the partition on every recomposition (selection change, animation frame, FAB, ...).
-    val (pinnedNotes, otherNotes) = remember(notes) { notes.partition { it.pinned } }
+    val leadingId = leadingNote?.id
+    val (pinnedNotes, otherNotes) = remember(notes, leadingId) {
+        partitionNoteGrid(notes, leadingId)
+    }
     // Membership tests are used while rendering every card; a Set lookup keeps that O(1) instead of
     // O(selection) per card per frame.
     val selectedNoteIds = selectedNotes.mapTo(HashSet()) { it.id }
-    // `rememberSaveable` (which rememberLazyStaggeredGridState builds on) is kept per
-    // NavBackStackEntry, so the scroll offset survives both a rotation and a trip through the trash
-    // screen, instead of snapping back to the first note every time the grid comes back.
-    val gridState = rememberLazyStaggeredGridState()
+    val acknowledgeReveal by rememberUpdatedState(onNoteRevealed)
+    LaunchedEffect(gridState, revealNoteId, leadingId) {
+        val targetId = revealNoteId ?: return@LaunchedEffect
+        if (targetId != leadingId) return@LaunchedEffect
+        // Unlike key-based scroll retention, this explicitly selects index zero on the next layout.
+        gridState.requestScrollToItem(0)
+        snapshotFlow {
+            gridState.firstVisibleItemIndex == 0 && gridState.firstVisibleItemScrollOffset == 0 &&
+                gridState.layoutInfo.visibleItemsInfo.any { it.index == 0 && it.key == targetId }
+        }.first { it }
+        acknowledgeReveal?.invoke(targetId)
+    }
 
-    // When notes are first populated from the database or after a filter/mode change,
-    // ensure the viewport starts at the top (index 0) rather than an arbitrary inverted offset.
-    var hasScrolledToTopInitially by remember { mutableStateOf(false) }
-    LaunchedEffect(notes.isNotEmpty()) {
-        if (notes.isNotEmpty() && !hasScrolledToTopInitially) {
-            hasScrolledToTopInitially = true
-            gridState.scrollToItem(0)
+    LaunchedEffect(gridState, notes.size, onLoadMore) {
+        val loadMore = onLoadMore ?: return@LaunchedEffect
+        if (pinnedNotes.isEmpty() && otherNotes.isEmpty()) return@LaunchedEffect
+        snapshotFlow {
+            val lastVisible = gridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+            lastVisible to gridState.layoutInfo.totalItemsCount
+        }.collect { (lastVisible, totalItems) ->
+            // A small prefetch window hides DB/decryption latency without repeatedly requesting the
+            // same cursor while a page is in flight; HomeViewModel also guards requests single-flight.
+            if (totalItems > 0 && lastVisible >= totalItems - 6) loadMore()
         }
     }
 
@@ -298,6 +321,11 @@ fun NotesGrid(
         columns = StaggeredGridCells.Fixed(gridColumns),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         content = {
+            if (leadingNote != null) {
+                item(key = leadingNote.id, contentType = "note", span = StaggeredGridItemSpan.FullLine) {
+                    NoteItem(leadingNote, slideDirection = calculateSlideDirection(0))
+                }
+            }
             if (pinnedNotes.isNotEmpty()) {
                 item(key = "pinned-header", contentType = "header", span = StaggeredGridItemSpan.FullLine) {
                     Text(
@@ -337,6 +365,10 @@ fun NotesGrid(
     )
 }
 
+
+internal fun partitionNoteGrid(notes: List<Note>, leadingId: Int?): Pair<List<Note>, List<Note>> =
+    if (leadingId == null) notes.partition { it.pinned }
+    else notes.asSequence().filterNot { it.id == leadingId }.partition { it.pinned }
 
 private fun calculateSlideDirection(index: Int): Int {
     return if (index % 2 == 0) -1 else 1

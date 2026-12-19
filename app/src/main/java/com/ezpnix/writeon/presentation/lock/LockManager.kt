@@ -5,6 +5,7 @@
 
 package com.ezpnix.writeon.presentation.lock
 
+import androidx.core.content.edit
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.SharedPreferences
@@ -342,7 +343,7 @@ class LockManager @Inject constructor(
     fun setBiometricEnabled(enabled: Boolean) {
         if (enabled && !_pinEnabled.value && !_patternEnabled.value) return
         _biometricEnabled.value = enabled
-        prefs.edit().putBoolean(KEY_BIOMETRIC, enabled).apply()
+        prefs.edit { putBoolean(KEY_BIOMETRIC, enabled) }
         // SEC-01: a new credential redacts the shade and the launcher immediately. Turning it off
         // only re-renders the widget - no new gate appeared, so the notification may stay.
         if (enabled) NoteNotificationManager.cancelPinnedNotification(context)
@@ -358,10 +359,10 @@ class LockManager @Inject constructor(
 
     fun setPin(pin: String) {
         val salt = newSalt()
-        prefs.edit()
-            .putString(KEY_PIN_SALT, encode(salt))
-            .putString(KEY_PIN_HASH, encode(hash(pin, salt)))
-            .apply()
+        prefs.edit {
+            putString(KEY_PIN_SALT, encode(salt))
+            putString(KEY_PIN_HASH, encode(hash(pin, salt)))
+        }
         _pinEnabled.value = true
         redactLockSurfaces()
     }
@@ -379,7 +380,10 @@ class LockManager @Inject constructor(
      * @return true when biometric unlock was turned off as part of this call.
      */
     fun clearPin(): Boolean {
-        prefs.edit().remove(KEY_PIN_SALT).remove(KEY_PIN_HASH).apply()
+        prefs.edit {
+            remove(KEY_PIN_SALT)
+            remove(KEY_PIN_HASH)
+        }
         _pinEnabled.value = false
         val biometricCleared = clearBiometricIfLastCredential()
         // SEC-01: with the last credential gone the widget may show notes again; when biometric was
@@ -396,10 +400,10 @@ class LockManager @Inject constructor(
 
     fun setPattern(pattern: String) {
         val salt = newSalt()
-        prefs.edit()
-            .putString(KEY_PATTERN_SALT, encode(salt))
-            .putString(KEY_PATTERN_HASH, encode(hash(pattern, salt)))
-            .apply()
+        prefs.edit {
+            putString(KEY_PATTERN_SALT, encode(salt))
+            putString(KEY_PATTERN_HASH, encode(hash(pattern, salt)))
+        }
         _patternEnabled.value = true
         redactLockSurfaces()
     }
@@ -410,7 +414,10 @@ class LockManager @Inject constructor(
 
     /** Pattern counterpart of [clearPin]; see there for the biometric interaction (REG-07). */
     fun clearPattern(): Boolean {
-        prefs.edit().remove(KEY_PATTERN_SALT).remove(KEY_PATTERN_HASH).apply()
+        prefs.edit {
+            remove(KEY_PATTERN_SALT)
+            remove(KEY_PATTERN_HASH)
+        }
         _patternEnabled.value = false
         val biometricCleared = clearBiometricIfLastCredential()
         if (biometricCleared) redactLockSurfaces() else refreshWidgets()
@@ -595,7 +602,7 @@ class LockManager @Inject constructor(
     private fun settleUnlocked() {
         if (!_isLocked.value) return
         _isLocked.value = false
-        noteUseCase.observe()
+        noteUseCase.resumeObservation()
     }
 
     /**
@@ -673,7 +680,7 @@ class LockManager @Inject constructor(
             // The eviction cleared the list while nothing was visible. Reloading here (on Main,
             // after the gate decision) is what brings the ordinary notes back; the Vault rows stay
             // hidden behind their missing key, which is their locked state.
-            if (!_isLocked.value) noteUseCase.observe()
+            if (!_isLocked.value) noteUseCase.observeFullList()
         }
     }
 
@@ -689,7 +696,7 @@ class LockManager @Inject constructor(
     fun disableUnusableBiometricLock(): Boolean {
         if (!_biometricEnabled.value || _pinEnabled.value || _patternEnabled.value) return false
         _biometricEnabled.value = false
-        prefs.edit().putBoolean(KEY_BIOMETRIC, false).apply()
+        prefs.edit { putBoolean(KEY_BIOMETRIC, false) }
         // No gate is left to show. This is not a security downgrade: nothing could ever pass the
         // prompt, so the alternative is a permanently unusable app.
         settleUnlocked()
@@ -713,7 +720,7 @@ class LockManager @Inject constructor(
             return false
         }
         _biometricEnabled.value = false
-        prefs.edit().putBoolean(KEY_BIOMETRIC, false).apply()
+        prefs.edit { putBoolean(KEY_BIOMETRIC, false) }
         // No gate is left to show; keeping it would strand the user behind a prompt that can never
         // succeed once the system credential is gone.
         settleUnlocked()
@@ -825,26 +832,26 @@ class LockManager @Inject constructor(
             val wallStart = System.currentTimeMillis()
             lockoutDeadlineElapsed = elapsedStart + waitMs
             _lockoutUntil.value = wallStart + waitMs
-            prefs.edit()
-                .putInt(KEY_FAILURES, 0)
-                .putInt(KEY_LOCKOUTS, lockouts)
-                .putLong(KEY_LOCKOUT_WAIT_MS, waitMs)
-                .putLong(KEY_LOCKOUT_ELAPSED_START, elapsedStart)
-                .putLong(KEY_LOCKOUT_WALL_START, wallStart)
-                .apply()
+            prefs.edit {
+                putInt(KEY_FAILURES, 0)
+                putInt(KEY_LOCKOUTS, lockouts)
+                putLong(KEY_LOCKOUT_WAIT_MS, waitMs)
+                putLong(KEY_LOCKOUT_ELAPSED_START, elapsedStart)
+                putLong(KEY_LOCKOUT_WALL_START, wallStart)
+            }
         } else {
-            prefs.edit().putInt(KEY_FAILURES, failures).apply()
+            prefs.edit { putInt(KEY_FAILURES, failures) }
         }
     }
 
     private fun resetFailures() {
-        prefs.edit()
-            .putInt(KEY_FAILURES, 0)
-            .putInt(KEY_LOCKOUTS, 0)
-            .remove(KEY_LOCKOUT_WAIT_MS)
-            .remove(KEY_LOCKOUT_ELAPSED_START)
-            .remove(KEY_LOCKOUT_WALL_START)
-            .apply()
+        prefs.edit {
+            putInt(KEY_FAILURES, 0)
+            putInt(KEY_LOCKOUTS, 0)
+            remove(KEY_LOCKOUT_WAIT_MS)
+            remove(KEY_LOCKOUT_ELAPSED_START)
+            remove(KEY_LOCKOUT_WALL_START)
+        }
         lockoutDeadlineElapsed = 0L
         _lockoutUntil.value = 0L
     }
@@ -876,11 +883,11 @@ class LockManager @Inject constructor(
             lockoutDeadlineElapsed = elapsedNow + remaining
             _lockoutUntil.value = System.currentTimeMillis() + remaining
         } else {
-            prefs.edit()
-                .remove(KEY_LOCKOUT_WAIT_MS)
-                .remove(KEY_LOCKOUT_ELAPSED_START)
-                .remove(KEY_LOCKOUT_WALL_START)
-                .apply()
+            prefs.edit {
+                remove(KEY_LOCKOUT_WAIT_MS)
+                remove(KEY_LOCKOUT_ELAPSED_START)
+                remove(KEY_LOCKOUT_WALL_START)
+            }
         }
     }
 

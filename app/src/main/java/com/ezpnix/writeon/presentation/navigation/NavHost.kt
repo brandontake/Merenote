@@ -5,10 +5,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
@@ -22,6 +25,8 @@ import com.ezpnix.writeon.presentation.screens.library.LibraryScreen
 import com.ezpnix.writeon.presentation.screens.settings.model.SettingsViewModel
 import com.ezpnix.writeon.presentation.screens.terms.TermsScreen
 
+private const val NEW_NOTE_REVEAL = "newNoteRevealId"
+
 @Composable
 fun AppNavHost(
     settingsViewModel: SettingsViewModel,
@@ -33,16 +38,25 @@ fun AppNavHost(
     val snackbar = remember(snackbarHostState, snackbarScope) {
         AppSnackbarController(snackbarHostState, snackbarScope)
     }
-
     CompositionLocalProvider(LocalAppSnackbar provides snackbar) {
         Box(modifier = Modifier.fillMaxSize()) {
             NavHost(navController, startDestination = startDestination) {
-                animatedComposable(NavRoutes.Home.route) {
+                animatedComposable(NavRoutes.Home.route) { homeEntry ->
+                    val savedState = homeEntry.savedStateHandle
+                    val revealId by remember(homeEntry) {
+                        savedState.getStateFlow<Int?>(NEW_NOTE_REVEAL, null)
+                    }.collectAsStateWithLifecycle(minActiveState = Lifecycle.State.RESUMED)
                     HomeView(
                         onSettingsClicked = { navController.navigate(NavRoutes.Settings.route) },
                         onNoteClicked = { id, encrypted -> navController.navigate(NavRoutes.Edit.createRoute(id, encrypted)) },
                         settingsModel = settingsViewModel,
-                        navController = navController
+                        navController = navController,
+                        revealNoteId = revealId,
+                        onNoteRevealed = { revealedId ->
+                            if (savedState.get<Int>(NEW_NOTE_REVEAL) == revealedId) {
+                                savedState.set<Int?>(NEW_NOTE_REVEAL, null)
+                            }
+                        }
                     )
                 }
 
@@ -63,18 +77,34 @@ fun AppNavHost(
                     EditNoteView(
                         settingsViewModel = settingsViewModel,
                         id = id,
-                        encrypted = encrypted
-                    ) {
-                        // A share or a notification can launch straight into the editor, leaving no
-                        // entry underneath: popBackStack() then returns false. Finishing the activity
-                        // there made back exit the app instead of returning to the note list, so the
-                        // editor - the one screen that can be the root - now falls back to Home.
-                        if (!navController.popBackStack()) {
-                            navController.navigate(NavRoutes.Home.route) {
-                                popUpTo(NavRoutes.Edit.route) { inclusive = true }
-                                launchSingleTop = true
+                        encrypted = encrypted,
+                    ) { savedId ->
+                        // An awaited save can finish after a notification pushes another editor.
+                        if (navController.currentBackStackEntry != backStackEntry) return@EditNoteView false
+                        if (savedId != null) {
+                            val home = try {
+                                navController.getBackStackEntry(NavRoutes.Home.route)
+                            } catch (_: IllegalArgumentException) {
+                                null
                             }
+                            if (home != null) {
+                                home.savedStateHandle[NEW_NOTE_REVEAL] = savedId
+                                return@EditNoteView navController.popBackStack(NavRoutes.Home.route, inclusive = false)
+                            }
+                        } else if (navController.previousBackStackEntry != null && navController.popBackStack()) {
+                            return@EditNoteView true
                         }
+
+                        // Share, shortcut, and notification launches can have no Home entry.
+                        navController.navigate(NavRoutes.Home.route) {
+                            popUpTo(navController.graph.id)
+                            launchSingleTop = true
+                        }
+                        if (savedId != null) {
+                            navController.getBackStackEntry(NavRoutes.Home.route)
+                                .savedStateHandle[NEW_NOTE_REVEAL] = savedId
+                        }
+                        true
                     }
                 }
 

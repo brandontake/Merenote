@@ -16,7 +16,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
@@ -39,7 +39,7 @@ fun FlashcardScreen(
     navController: NavController,
     settingsViewModel: SettingsViewModel
 ) {
-    val context = LocalContext.current
+    val resources = LocalResources.current
     val snackbar = LocalAppSnackbar.current
     val undoLabel = stringResource(R.string.cd_undo)
     val deletedMessage = stringResource(R.string.msg_flashcard_deleted)
@@ -59,13 +59,13 @@ fun FlashcardScreen(
     var newMeaning by rememberSaveable { mutableStateOf("") }
     var answerInput by rememberSaveable { mutableStateOf("") }
     var isTesting by rememberSaveable { mutableStateOf(false) }
-    var currentCardIndex by rememberSaveable { mutableStateOf(0) }
+    var currentCardIndex by rememberSaveable { mutableIntStateOf(0) }
     var testEnded by rememberSaveable { mutableStateOf(false) }
-    var editingIndex by rememberSaveable { mutableStateOf(-1) }
+    var editingIndex by rememberSaveable { mutableIntStateOf(-1) }
     var feedbackMessage by rememberSaveable { mutableStateOf("") }
     var answerSubmitted by rememberSaveable { mutableStateOf(false) }
-    var correctAnswers by rememberSaveable { mutableStateOf(0) }
-    var wrongAnswers by rememberSaveable { mutableStateOf(0) }
+    var correctAnswers by rememberSaveable { mutableIntStateOf(0) }
+    var wrongAnswers by rememberSaveable { mutableIntStateOf(0) }
 
     val exitScope = rememberCoroutineScope()
     // R2-05: back press + session eviction can both ask to leave; a second navigateUp would pop
@@ -333,10 +333,10 @@ fun FlashcardScreen(
                                 if (!answerSubmitted && answerInput.isNotBlank()) {
                                     answerSubmitted = true
                                     if (answerInput.trim().equals(currentCard.meaning.trim(), ignoreCase = true)) {
-                                        feedbackMessage = context.getString(R.string.flashcard_correct_exclaim)
+                                        feedbackMessage = resources.getString(R.string.flashcard_correct_exclaim)
                                         correctAnswers++
                                     } else {
-                                        feedbackMessage = context.getString(R.string.flashcard_wrong_answer, currentCard.meaning)
+                                        feedbackMessage = resources.getString(R.string.flashcard_wrong_answer, currentCard.meaning)
                                         wrongAnswers++
                                     }
                                 }
@@ -352,10 +352,10 @@ fun FlashcardScreen(
                                 if (!answerSubmitted && answerInput.isNotBlank()) {
                                     answerSubmitted = true
                                     if (answerInput.trim().equals(currentCard.meaning.trim(), ignoreCase = true)) {
-                                        feedbackMessage = context.getString(R.string.flashcard_correct_exclaim)
+                                        feedbackMessage = resources.getString(R.string.flashcard_correct_exclaim)
                                         correctAnswers++
                                     } else {
-                                        feedbackMessage = context.getString(R.string.flashcard_wrong_answer, currentCard.meaning)
+                                        feedbackMessage = resources.getString(R.string.flashcard_wrong_answer, currentCard.meaning)
                                         wrongAnswers++
                                     }
                                 }

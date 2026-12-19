@@ -2,7 +2,7 @@ package com.ezpnix.writeon.presentation.screens.settings.settings
 
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
+import androidx.core.net.toUri
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -326,7 +326,7 @@ fun LicenseSection(settingsViewModel: SettingsViewModel, context: Context, navCo
                                         )
                                     ),
                                     onClick = {
-                                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(ConnectionConst.GITHUB))
+                                        val intent = Intent(Intent.ACTION_VIEW, ConnectionConst.GITHUB.toUri())
                                         context.startActivity(intent)
                                     }
                         )

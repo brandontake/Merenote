@@ -1,5 +1,6 @@
 package com.ezpnix.writeon.presentation.screens.settings
 
+import androidx.core.content.edit
 import android.content.SharedPreferences
 import androidx.compose.foundation.layout.Arrangement
 import androidx.activity.compose.BackHandler
@@ -282,7 +283,7 @@ fun loadState(preferences: SharedPreferences): Boolean {
 }
 
 fun saveState(preferences: SharedPreferences, isExpanded: Boolean) {
-    preferences.edit().putBoolean("announcement_expanded", isExpanded).apply()
+    preferences.edit { putBoolean("announcement_expanded", isExpanded) }
 }
 
 

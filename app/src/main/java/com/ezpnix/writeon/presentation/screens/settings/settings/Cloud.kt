@@ -44,8 +44,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -53,6 +55,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -290,6 +293,8 @@ private fun RestoreManifestLine(state: RestoreManifestState) {
 @Suppress("DEPRECATION")
 fun CloudScreen(navController: NavController, settingsViewModel: SettingsViewModel) {
     val context = LocalContext.current
+    // Transfers can finish after a configuration change; resolve their messages with current resources.
+    val resources by rememberUpdatedState(LocalResources.current)
     val workManager = remember { WorkManager.getInstance(context) }
     val coroutineScope = rememberCoroutineScope()
 
@@ -359,7 +364,7 @@ fun CloudScreen(navController: NavController, settingsViewModel: SettingsViewMod
      * counter forces a re-read after a rollback and on resume, when the file may have appeared or
      * gone.
      */
-    var snapshotVersion by remember { mutableStateOf(0) }
+    var snapshotVersion by remember { mutableIntStateOf(0) }
     val restoreSnapshot = remember(snapshotVersion) { RestoreSnapshots.info(context) }
     var showSnapshotRestoreConfirm by remember { mutableStateOf(false) }
 
@@ -438,11 +443,11 @@ fun CloudScreen(navController: NavController, settingsViewModel: SettingsViewMod
                     try {
                         TxtBackupHelper
                             .restoreNotesFromZipStream(context, uri)
-                        Toast.makeText(context, context.getString(R.string.cloud_imported_restart), Toast.LENGTH_LONG).show()
+                        Toast.makeText(context, resources.getString(R.string.cloud_imported_restart), Toast.LENGTH_LONG).show()
                         kotlinx.coroutines.delay(1000)
                         ProcessPhoenix.triggerRebirth(context)
                     } catch (e: Exception) {
-                        Toast.makeText(context, context.getString(R.string.cloud_restore_txt_failed, e.message ?: ""), Toast.LENGTH_LONG).show()
+                        Toast.makeText(context, resources.getString(R.string.cloud_restore_txt_failed, e.message ?: ""), Toast.LENGTH_LONG).show()
                     }
                 }
             }
@@ -453,11 +458,11 @@ fun CloudScreen(navController: NavController, settingsViewModel: SettingsViewMod
         txtBackupUri?.let { uri ->
             try {
                 TxtBackupHelper.writeNotesToZipStream(context, uri)
-                Toast.makeText(context, context.getString(R.string.cloud_txt_backup_saved), Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, resources.getString(R.string.cloud_txt_backup_saved), Toast.LENGTH_SHORT).show()
             } catch (e: Exception) {
                 Toast.makeText(
                     context,
-                    context.getString(R.string.export_failed, e.message ?: ""),
+                    resources.getString(R.string.export_failed, e.message ?: ""),
                     Toast.LENGTH_LONG
                 ).show()
             } finally {
@@ -487,14 +492,14 @@ fun CloudScreen(navController: NavController, settingsViewModel: SettingsViewMod
         try {
             val success = settingsViewModel.importBackupAndWait(uri, context)
             if (success) {
-                Toast.makeText(context, context.getString(R.string.cloud_restored_restart), Toast.LENGTH_LONG).show()
+                Toast.makeText(context, resources.getString(R.string.cloud_restored_restart), Toast.LENGTH_LONG).show()
                 kotlinx.coroutines.delay(1000)
                 ProcessPhoenix.triggerRebirth(context)
             }
             // A failure already showed its own toast (bad password, damaged file); no restart, so
             // the user can retry without losing the running app.
         } catch (e: Exception) {
-            Toast.makeText(context, context.getString(R.string.cloud_restore_failed, e.message ?: ""), Toast.LENGTH_LONG).show()
+            Toast.makeText(context, resources.getString(R.string.cloud_restore_failed, e.message ?: ""), Toast.LENGTH_LONG).show()
         }
     }
 
@@ -656,7 +661,7 @@ fun CloudScreen(navController: NavController, settingsViewModel: SettingsViewMod
         }
         savedWebDavUrl = webdavUrl
         backupPassphrase = ""
-        Toast.makeText(context, context.getString(R.string.cloud_webdav_saved), Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, resources.getString(R.string.cloud_webdav_saved), Toast.LENGTH_SHORT).show()
     }
 
     /**
@@ -687,7 +692,7 @@ fun CloudScreen(navController: NavController, settingsViewModel: SettingsViewMod
                 ExistingWorkPolicy.APPEND_OR_REPLACE,
                 request
             )
-            Toast.makeText(context, context.getString(R.string.cloud_webdav_backup_started), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, resources.getString(R.string.cloud_webdav_backup_started), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -739,7 +744,7 @@ fun CloudScreen(navController: NavController, settingsViewModel: SettingsViewMod
                     .setConstraints(webDavNetworkConstraints)
                     .build()
             )
-            Toast.makeText(context, context.getString(R.string.cloud_webdav_restore_started), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, resources.getString(R.string.cloud_webdav_restore_started), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -769,7 +774,7 @@ fun CloudScreen(navController: NavController, settingsViewModel: SettingsViewMod
             // post-success restart.
             conflictRestoreWorkId = request.id
             storeConflictRestoreWorkId(context, request.id)
-            Toast.makeText(context, context.getString(R.string.cloud_webdav_restore_started), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, resources.getString(R.string.cloud_webdav_restore_started), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -845,7 +850,7 @@ fun CloudScreen(navController: NavController, settingsViewModel: SettingsViewMod
 
     SettingsScaffold(
         settingsViewModel = settingsViewModel,
-        title = context.getString(R.string.cloud_backup_restore_title),
+        title = stringResource(R.string.cloud_backup_restore_title),
         onBackNavClicked = { navController.navigateUp() }
     ) {
         Column(
@@ -928,15 +933,15 @@ fun CloudScreen(navController: NavController, settingsViewModel: SettingsViewMod
                     webdavPassword = it
                     webdavPasswordTouched = true
                 },
-                label = { Text(context.getString(R.string.cloud_password)) },
+                label = { Text(stringResource(R.string.cloud_password)) },
                 visualTransformation = PasswordVisualTransformation(),
                 modifier = Modifier.fillMaxWidth()
             )
             OutlinedTextField(
                 value = backupPassphrase,
                 onValueChange = { backupPassphrase = it },
-                label = { Text(context.getString(R.string.cloud_backup_passphrase)) },
-                supportingText = { Text(context.getString(R.string.cloud_backup_passphrase_desc)) },
+                label = { Text(stringResource(R.string.cloud_backup_passphrase)) },
+                supportingText = { Text(stringResource(R.string.cloud_backup_passphrase_desc)) },
                 visualTransformation = PasswordVisualTransformation(),
                 modifier = Modifier.fillMaxWidth()
             )
@@ -947,7 +952,7 @@ fun CloudScreen(navController: NavController, settingsViewModel: SettingsViewMod
                 // in `dispatchWebDav`; a rejection added here would break the LAN case.
                 dispatchWebDav(WebDavIntent.Save)
             }) {
-                Text(context.getString(R.string.cloud_save_webdav_info))
+                Text(stringResource(R.string.cloud_save_webdav_info))
             }
 
             // The conflict copy only exists as a file on the server, so nothing in the app would
@@ -990,13 +995,13 @@ fun CloudScreen(navController: NavController, settingsViewModel: SettingsViewMod
                                     as? android.content.ClipboardManager
                                 clipboard?.setPrimaryClip(
                                     android.content.ClipData.newPlainText(
-                                        context.getString(R.string.cloud_conflict_title),
+                                        resources.getString(R.string.cloud_conflict_title),
                                         conflictUrl
                                     )
                                 )
                                 Toast.makeText(
                                     context,
-                                    context.getString(R.string.msg_link_copied),
+                                    resources.getString(R.string.msg_link_copied),
                                     Toast.LENGTH_SHORT
                                 ).show()
                             }) {
@@ -1008,7 +1013,7 @@ fun CloudScreen(navController: NavController, settingsViewModel: SettingsViewMod
                             // as a normal restore, so it gets the same confirmation.
                             TextButton(onClick = {
                                 if (!hasBackupPassphrase) {
-                                    Toast.makeText(context, context.getString(R.string.cloud_backup_passphrase_missing), Toast.LENGTH_LONG).show()
+                                    Toast.makeText(context, resources.getString(R.string.cloud_backup_passphrase_missing), Toast.LENGTH_LONG).show()
                                 } else {
                                     // Same cleartext gate as the canonical restore: the copy is on
                                     // the same server and is fetched with the same credentials.
@@ -1057,17 +1062,17 @@ fun CloudScreen(navController: NavController, settingsViewModel: SettingsViewMod
 
             BackupOptionCard(
                 icon = Icons.Rounded.Cloud,
-                title = context.getString(R.string.cloud_backup_to_webdav),
-                description = context.getString(R.string.cloud_backup_to_webdav_desc),
-                primaryButtonText = context.getString(R.string.cloud_backup_to_cloud),
-                secondaryButtonText = context.getString(R.string.restore),
+                title = stringResource(R.string.cloud_backup_to_webdav),
+                description = stringResource(R.string.cloud_backup_to_webdav_desc),
+                primaryButtonText = stringResource(R.string.cloud_backup_to_cloud),
+                secondaryButtonText = stringResource(R.string.restore),
                 onPrimaryClick = {
                     when {
                         webdavUrl.isBlank() || webdavUsername.isBlank() || webdavPassword.isBlank() -> {
-                            Toast.makeText(context, context.getString(R.string.cloud_enter_webdav_first), Toast.LENGTH_LONG).show()
+                            Toast.makeText(context, resources.getString(R.string.cloud_enter_webdav_first), Toast.LENGTH_LONG).show()
                         }
                         !hasBackupPassphrase -> {
-                            Toast.makeText(context, context.getString(R.string.cloud_backup_passphrase_missing), Toast.LENGTH_LONG).show()
+                            Toast.makeText(context, resources.getString(R.string.cloud_backup_passphrase_missing), Toast.LENGTH_LONG).show()
                         }
                         else -> {
                             // SEC-2 gate: an http config that has never been acknowledged
@@ -1079,10 +1084,10 @@ fun CloudScreen(navController: NavController, settingsViewModel: SettingsViewMod
                 onSecondaryClick = {
                     when {
                         webdavUrl.isBlank() || webdavUsername.isBlank() || webdavPassword.isBlank() -> {
-                            Toast.makeText(context, context.getString(R.string.cloud_enter_webdav_first), Toast.LENGTH_LONG).show()
+                            Toast.makeText(context, resources.getString(R.string.cloud_enter_webdav_first), Toast.LENGTH_LONG).show()
                         }
                         !hasBackupPassphrase -> {
-                            Toast.makeText(context, context.getString(R.string.cloud_backup_passphrase_missing), Toast.LENGTH_LONG).show()
+                            Toast.makeText(context, resources.getString(R.string.cloud_backup_passphrase_missing), Toast.LENGTH_LONG).show()
                         }
                         else -> dispatchWebDav(WebDavIntent.Restore)
                     }
@@ -1177,7 +1182,7 @@ fun CloudScreen(navController: NavController, settingsViewModel: SettingsViewMod
                 switchState = settingsViewModel.settings.value.autoBackupEnabled,
                 onSwitchToggle = { isEnabled ->
                     settingsViewModel.update(settingsViewModel.settings.value.copy(autoBackupEnabled = isEnabled))
-                    val msg = if (isEnabled) context.getString(R.string.cloud_auto_backup_enabled) else context.getString(R.string.cloud_auto_backup_disabled)
+                    val msg = if (isEnabled) resources.getString(R.string.cloud_auto_backup_enabled) else resources.getString(R.string.cloud_auto_backup_disabled)
                     Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
                 }
             )
@@ -1261,13 +1266,13 @@ fun CloudScreen(navController: NavController, settingsViewModel: SettingsViewMod
                         // snapshot, and a stale card would then offer a restore that cannot work.
                         snapshotVersion++
                         result.onSuccess {
-                            Toast.makeText(context, context.getString(R.string.restore_fix_snapshot_restored), Toast.LENGTH_LONG).show()
+                            Toast.makeText(context, resources.getString(R.string.restore_fix_snapshot_restored), Toast.LENGTH_LONG).show()
                             kotlinx.coroutines.delay(1000)
                             ProcessPhoenix.triggerRebirth(context)
                         }.onFailure { e ->
                             Toast.makeText(
                                 context,
-                                context.getString(R.string.restore_fix_snapshot_failed, e.message ?: ""),
+                                resources.getString(R.string.restore_fix_snapshot_failed, e.message ?: ""),
                                 Toast.LENGTH_LONG
                             ).show()
                         }

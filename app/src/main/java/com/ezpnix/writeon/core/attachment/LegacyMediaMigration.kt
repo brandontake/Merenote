@@ -4,7 +4,23 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.SharedPreferences
 import android.util.Log
+import com.ezpnix.writeon.core.util.BackupRestoreLock
+import com.ezpnix.writeon.data.local.dao.AttachmentDao
+import com.ezpnix.writeon.data.local.database.BackupDatabase
+import com.ezpnix.writeon.domain.model.Attachment
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.security.DigestOutputStream
+import java.security.MessageDigest
+import kotlin.coroutines.coroutineContext
 
 /**
  * SEC-08: one-time encryption of media written before SEC-4 existed.
@@ -58,6 +74,8 @@ object LegacyMediaMigration {
      * (the marker stays absent) and never loses bytes.
      */
     internal const val RECENT_WRITE_WINDOW_MILLIS = 2 * 60 * 1000L
+    internal const val IMAGE_PAGE_SIZE = 64
+    private const val IMAGE_MIGRATION_DIRECTORY = "legacy-image-migration"
 
     /** What one pass did; [complete] is the only condition under which the marker may be set. */
     data class MigrationResult(
@@ -72,6 +90,144 @@ object LegacyMediaMigration {
 
         /** How many files the pass actually had to look at, excluding subdirectories. */
         val attempted: Int get() = encrypted + alreadyEncrypted
+    }
+
+    /** Move legacy image rows from app-specific external storage into durable private files storage. */
+    data class ExternalImageMigrationResult(val migrated: Int, val failures: Int)
+
+    /**
+     * Copies recoverable legacy external image files into internal attachment storage, updates each
+     * row only if it still references the original path, and leaves the external original in place.
+     * The file is verified byte-for-byte before publishing; the original is never removed here.
+     */
+    suspend fun migrateExternalImages(context: Context): ExternalImageMigrationResult =
+        migrateExternalImages(context, BackupDatabase.provider(context).attachmentDao())
+
+    internal suspend fun migrateExternalImages(
+        context: Context,
+        dao: AttachmentDao,
+    ): ExternalImageMigrationResult = withContext(Dispatchers.IO) {
+        BackupRestoreLock.mutex.withLock {
+            val externalRoot = context.getExternalFilesDir(null)?.let {
+                runCatching { it.canonicalFile }.getOrNull()
+            } ?: return@withLock ExternalImageMigrationResult(0, 0)
+            val internalRoot = runCatching {
+                File(context.filesDir, AttachmentArchive.DIRECTORY).canonicalFile
+            }.getOrNull() ?: return@withLock ExternalImageMigrationResult(0, 0)
+            if (externalRoot == internalRoot || externalRoot.path.startsWith(internalRoot.path + File.separator)) {
+                return@withLock ExternalImageMigrationResult(0, 0)
+            }
+            val migrationRoot = File(internalRoot, IMAGE_MIGRATION_DIRECTORY)
+            var migrated = 0
+            var failures = 0
+            var afterId = ""
+            try {
+                while (true) {
+                    coroutineContext.ensureActive()
+                    val page = dao.getLegacyImagePathPage(afterId, IMAGE_PAGE_SIZE)
+                    if (page.isEmpty()) break
+                    for (row in page) {
+                        coroutineContext.ensureActive()
+                        afterId = row.id
+                        val identity = row.id + "\u0000" + row.path
+                        val targetDir = File(migrationRoot, sha256(identity.toByteArray(Charsets.UTF_8)))
+                        val destination = File(targetDir, "media.jpg")
+                        try {
+                            val source = runCatching { File(row.path).canonicalFile }.getOrNull()
+                            val ownedLegacySource = source != null && source.isFile &&
+                                source.path.startsWith(externalRoot.path + File.separator)
+                            if (ownedLegacySource) {
+                                if (!destination.isFile || !isReusableEncryptedCopy(context, destination)) {
+                                    publishEncryptedCopy(context, source!!, targetDir, destination)
+                                }
+                            } else if (!destination.isFile || !isReusableEncryptedCopy(context, destination)) {
+                                // A complete encrypted publication survives source deletion or the
+                                // at-rest sweep replacing its original path. Never emit new plaintext.
+                                continue
+                            }
+                            coroutineContext.ensureActive()
+                            if (dao.updatePathIfMatches(row.id, row.path, destination.absolutePath) == 1) {
+                                migrated++
+                            }
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (error: Exception) {
+                            failures++
+                            Log.w(TAG, "Could not preserve legacy image row ${row.id}; original retained", error)
+                        }
+                    }
+                    if (page.size < IMAGE_PAGE_SIZE) break
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                failures++
+                Log.w(TAG, "Could not read attachment rows for legacy image migration", error)
+            }
+            ExternalImageMigrationResult(migrated, failures)
+        }
+    }
+
+    /** Writes a verified WMV1 file to a row/path-owned directory, then atomically publishes it. */
+    private suspend fun publishEncryptedCopy(
+        context: Context,
+        source: File,
+        targetDir: File,
+        destination: File,
+    ) {
+        val job = coroutineContext[Job]
+        if (!targetDir.isDirectory && !targetDir.mkdirs()) throw IOException("Could not create private migration directory")
+        val cancellationCheck: () -> Unit = { job?.ensureActive() }
+        val temporary = File.createTempFile("media-", ".part", targetDir)
+        try {
+            val sourceDigest = MessageDigest.getInstance("SHA-256")
+            val verifyOutput = CancellationCheckingOutputStream(DigestOutputStream(DiscardOutputStream, sourceDigest), cancellationCheck)
+            if (!MediaVault.copyTo(context, source, verifyOutput)) {
+                coroutineContext.ensureActive()
+                throw IOException("Could not verify legacy image source")
+            }
+            coroutineContext.ensureActive()
+            if (!MediaVault.encryptCopy(context, source, temporary)) throw IOException("Could not encrypt preserved image")
+            val encryptedDigest = MessageDigest.getInstance("SHA-256")
+            if (!MediaVault.copyTo(context, temporary, CancellationCheckingOutputStream(DigestOutputStream(DiscardOutputStream, encryptedDigest), cancellationCheck))) {
+                coroutineContext.ensureActive()
+                throw IOException("Could not verify encrypted image copy")
+            }
+            if (!MediaFileCipher.hasEncryptedHeader(temporary) || !MessageDigest.isEqual(sourceDigest.digest(), encryptedDigest.digest())) {
+                throw IOException("Legacy image copy verification failed")
+            }
+            coroutineContext.ensureActive()
+            // The source may have become encrypted during the copy; digest the logical plaintext stream.
+            Files.move(temporary.toPath(), destination.toPath(), StandardCopyOption.ATOMIC_MOVE)
+        } finally {
+            temporary.delete()
+        }
+    }
+
+    /** Only atomically-published encrypted copies are reusable, including after source loss. */
+    private fun isReusableEncryptedCopy(context: Context, file: File): Boolean =
+        file.isFile && MediaFileCipher.hasEncryptedHeader(file) && MediaVault.copyTo(context, file, DiscardOutputStream)
+
+    private fun sha256(bytes: ByteArray): String = bytes.joinToString("") { "%02x".format(it) }
+
+    private object DiscardOutputStream : java.io.OutputStream() {
+        override fun write(b: Int) = Unit
+        override fun write(b: ByteArray, off: Int, len: Int) = Unit
+    }
+
+    private class CancellationCheckingOutputStream(
+        private val delegate: java.io.OutputStream,
+        private val checkCancellation: () -> Unit,
+    ) : java.io.OutputStream() {
+        override fun write(b: Int) {
+            checkCancellation()
+            delegate.write(b)
+        }
+        override fun write(b: ByteArray, off: Int, len: Int) {
+            checkCancellation()
+            delegate.write(b, off, len)
+        }
+        override fun flush() = delegate.flush()
     }
 
     /**

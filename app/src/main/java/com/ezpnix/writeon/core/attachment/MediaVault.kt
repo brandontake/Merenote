@@ -117,6 +117,20 @@ object MediaVault {
         return encrypted
     }
 
+    /** Encrypts a source directly into a caller-owned temporary destination; plaintext is never staged. */
+    fun encryptCopy(@Suppress("UNUSED_PARAMETER") context: Context, source: File, destination: File): Boolean =
+        try {
+            if (!source.isFile || source.absolutePath == destination.absolutePath) {
+                false
+            } else {
+                mediaCipher(createIfMissing = true).encrypt(source, destination)
+                true
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Could not encrypt media copy ${source.name}", e)
+            false
+        }
+
     /**
      * Copies [source] into a backup archive, decrypting it when it is `WMV1`.
      *

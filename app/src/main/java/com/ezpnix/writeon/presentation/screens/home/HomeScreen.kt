@@ -1,8 +1,8 @@
 package com.ezpnix.writeon.presentation.screens.home
 
+import androidx.core.net.toUri
 import android.annotation.SuppressLint
 import android.content.Intent
-import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -100,7 +100,7 @@ import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
+import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -120,6 +120,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -174,9 +175,12 @@ fun HomeView(
     settingsModel: SettingsViewModel,
     onSettingsClicked: () -> Unit,
     onNoteClicked: (Int, Boolean) -> Unit,
-    navController: NavController
+    navController: NavController,
+    revealNoteId: Int? = null,
+    onNoteRevealed: ((Int) -> Unit)? = null,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val snackbar = LocalAppSnackbar.current
     val trashedMessage = stringResource(R.string.msg_note_moved_to_trash)
     val undoLabel = stringResource(R.string.cd_undo)
@@ -234,26 +238,40 @@ fun HomeView(
         // overlay marked as open, or the next back gesture on any screen would collapse nothing.
         onDispose { HomeOverlayState.collapse() }
     }
-    // Filtering + sorting the whole note list is a derived value: it is recomputed only when one of
-    // its inputs changes, instead of on every recomposition of HomeView (drawer open/close,
-    // FAB expand, search focus, ...). `derivedStateOf` also skips recomposition when the result is
-    // equal to the previous one.
-    val displayedNotes by remember {
-        derivedStateOf {
-            viewModel.notes
-                .filter { note -> noteMatchesFilter(note, viewModel.currentFilter.value) }
-                .sortedWith(sorter(settingsModel.settings.value.sortDescending, settingsModel.settings.value.sortBy))
+    LaunchedEffect(viewModel) { viewModel.startActiveNotes() }
+    LaunchedEffect(viewModel, revealNoteId) {
+        revealNoteId?.let(viewModel::revealNewNote)
+    }
+    val unavailableRevealId = viewModel.unavailableRevealId
+    LaunchedEffect(revealNoteId, unavailableRevealId) {
+        if (revealNoteId != null && revealNoteId == unavailableRevealId) {
+            onNoteRevealed?.invoke(revealNoteId)
+            viewModel.dismissLeadingNote()
         }
     }
-    // PERF-04: the query scan happens in HomeViewModel (debounced, on Dispatchers.Default). The
-    // grid gets that narrowed list with the same tag filter and sort applied, so tag semantics do
-    // not change - only where and when the body scan runs.
-    val searchResults by remember {
-        derivedStateOf {
-            viewModel.filteredNotes.value
-                .filter { note -> noteMatchesFilter(note, viewModel.currentFilter.value) }
-                .sortedWith(sorter(settingsModel.settings.value.sortDescending, settingsModel.settings.value.sortBy))
-        }
+    // Keep the saved viewport even when loading or an empty filter replaces the grid.
+    val gridState = rememberLazyStaggeredGridState()
+    val pageState = viewModel.activePage
+    val leadingNote = viewModel.leadingNote
+    val query = viewModel.searchQuery.value
+    val filter = viewModel.currentFilter.value
+    val sortDescending = settingsModel.settings.value.sortDescending
+    val sortBy = settingsModel.settings.value.sortBy
+    val matchingNotes = if (query.isBlank()) pageState.notes else viewModel.filteredNotes.value
+    val displayedNotes = remember(matchingNotes, filter, sortDescending, sortBy) {
+        matchingNotes.filter { noteMatchesFilter(it, filter) }.sortedWith(sorter(sortDescending, sortBy))
+    }
+    val selectableNotes = remember(displayedNotes, leadingNote) {
+        if (leadingNote == null) displayedNotes
+        else listOf(leadingNote) + displayedNotes.filterNot { it.id == leadingNote.id }
+    }
+    fun setFeedFilter(value: String) {
+        if (revealNoteId == null) viewModel.dismissLeadingNote()
+        viewModel.setFilter(value)
+    }
+    fun setFeedQuery(value: String) {
+        if (revealNoteId == null && value != viewModel.searchQuery.value) viewModel.dismissLeadingNote()
+        viewModel.changeSearchQuery(value)
     }
     // The untagged row only exists while at least one tag does. If the last tag is deleted while
     // that filter is active, fall back to All notes instead of leaving an invisible filter in
@@ -272,21 +290,8 @@ fun HomeView(
             val drawerCornerRadius = settingsModel.settings.value.cornerRadius
             // Counts deliberately ignore the trash: a deleted note should not keep inflating the
             // numbers the user relies on to find their way around.
-            val activeNotes = viewModel.notes
-            // Each tag row used to ask `activeNotes.count { tag in it.tags }`, so drawing the
-            // drawer cost (tags x notes) membership tests - recomputed for every row on every
-            // recomposition of the sheet. One pass fills all of them at once, and the result is
-            // keyed on the list so it is only redone when a note actually changes.
-            val tagCounts = remember(activeNotes) {
-                val counts = HashMap<String, Int>()
-                activeNotes.forEach { note ->
-                    note.tags.forEach { tag ->
-                        val key = tag.trim().lowercase()
-                        if (key.isNotEmpty()) counts[key] = (counts[key] ?: 0) + 1
-                    }
-                }
-                counts
-            }
+            val tagCounts = viewModel.tagCounts
+
             // PERF-07: the drawer only needs a number. The full trashed flow stays in
             // TrashScreen; here a count flow suffices, and the DAO now deduplicates the raw rows
             // and caches unchanged decryptions, so an unrelated table write does not decrypt the
@@ -321,7 +326,7 @@ fun HomeView(
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = stringResource(R.string.nav_drawer_subtitle, viewModel.notes.size),
+                            text = stringResource(R.string.nav_drawer_subtitle, viewModel.activeNoteCount),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -333,29 +338,29 @@ fun HomeView(
                         color = MaterialTheme.colorScheme.outlineVariant
                     )
 
-                    DrawerSectionHeader(context.getString(R.string.nav_homepage))
+                    DrawerSectionHeader(stringResource(R.string.nav_homepage))
                     DrawerItem(
-                        text = context.getString(R.string.nav_all_notes),
+                        text = stringResource(R.string.nav_all_notes),
                         icon = Icons.Default.NoteAlt,
                         selected = viewModel.currentFilter.value == "all",
                         cornerRadius = drawerCornerRadius,
-                        count = activeNotes.size
+                        count = viewModel.activeNoteCount
                     ) {
-                        viewModel.currentFilter.value = "all"
+                        setFeedFilter("all")
                         scope.launch { drawerState.close() }
                     }
                     DrawerItem(
-                        text = context.getString(R.string.nav_pinned_notes),
+                        text = stringResource(R.string.nav_pinned_notes),
                         icon = Icons.Rounded.PushPin,
                         selected = viewModel.currentFilter.value == "pinned",
                         cornerRadius = drawerCornerRadius,
-                        count = activeNotes.count { it.pinned }
+                        count = viewModel.pinnedNoteCount
                     ) {
-                        viewModel.currentFilter.value = "pinned"
+                        setFeedFilter("pinned")
                         scope.launch { drawerState.close() }
                     }
                     DrawerItem(
-                        text = context.getString(R.string.nav_trash),
+                        text = stringResource(R.string.nav_trash),
                         icon = Icons.Default.Delete,
                         selected = false,
                         cornerRadius = drawerCornerRadius,
@@ -371,10 +376,10 @@ fun HomeView(
                         color = MaterialTheme.colorScheme.outlineVariant
                     )
 
-                    DrawerSectionHeader(context.getString(R.string.nav_tags))
+                    DrawerSectionHeader(stringResource(R.string.nav_tags))
                     if (viewModel.tags.isEmpty()) {
                         Text(
-                            text = context.getString(R.string.tag_none_yet),
+                            text = stringResource(R.string.tag_none_yet),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(start = 16.dp, top = 4.dp, bottom = 8.dp)
@@ -384,13 +389,13 @@ fun HomeView(
                         // listed first so it reads as part of the tag section rather than an
                         // afterthought.
                         DrawerItem(
-                            text = context.getString(R.string.nav_untagged),
+                            text = stringResource(R.string.nav_untagged),
                             icon = Icons.AutoMirrored.Filled.LabelOff,
                             selected = viewModel.currentFilter.value == FILTER_UNTAGGED,
                             cornerRadius = drawerCornerRadius,
-                            count = activeNotes.count { it.tags.isEmpty() }
+                            count = viewModel.untaggedNoteCount
                         ) {
-                            viewModel.currentFilter.value = FILTER_UNTAGGED
+                            setFeedFilter(FILTER_UNTAGGED)
                             scope.launch { drawerState.close() }
                         }
                         viewModel.tags.forEach { tag ->
@@ -400,7 +405,7 @@ fun HomeView(
                                 cornerRadius = drawerCornerRadius,
                                 count = tagCounts[tag] ?: 0,
                                 onClick = {
-                                    viewModel.currentFilter.value = tag
+                                    setFeedFilter(tag)
                                     scope.launch { drawerState.close() }
                                 },
                                 onLongClick = { tagDeleteInitial = tag }
@@ -415,9 +420,9 @@ fun HomeView(
 
                     // The library is a top-level section like the homepage and the tags: two rows,
                     // one per attachment kind, both leading to the same management screen.
-                    DrawerSectionHeader(context.getString(R.string.nav_library))
+                    DrawerSectionHeader(stringResource(R.string.nav_library))
                     DrawerItem(
-                        text = context.getString(R.string.library_images),
+                        text = stringResource(R.string.library_images),
                         icon = Icons.Rounded.Image,
                         selected = false,
                         cornerRadius = drawerCornerRadius
@@ -426,7 +431,7 @@ fun HomeView(
                         scope.launch { drawerState.close() }
                     }
                     DrawerItem(
-                        text = context.getString(R.string.library_audio),
+                        text = stringResource(R.string.library_audio),
                         icon = Icons.Rounded.GraphicEq,
                         selected = false,
                         cornerRadius = drawerCornerRadius
@@ -449,7 +454,7 @@ fun HomeView(
                         ) {
                             SelectedNotesTopAppBar(
                                 selectedNotes = viewModel.selectedNotes,
-                                allNotes = displayedNotes,
+                                allNotes = selectableNotes,
                                 settingsModel = settingsModel,
                                 onPinClick = { viewModel.pinOrUnpinNotes() },
                                 onMoveToTrashClick = {
@@ -464,7 +469,7 @@ fun HomeView(
                                         )
                                     }
                                 },
-                                onSelectAllClick = { selectAllNotes(viewModel, displayedNotes) },
+                                onSelectAllClick = { selectAllNotes(viewModel, selectableNotes) },
                                 onCloseClick = { viewModel.selectedNotes.clear() },
                                 onTagClick = { viewModel.showTagDialog.value = true },
                                 onRemoveTagClick = { viewModel.showRemoveTagDialog.value = true }
@@ -478,11 +483,11 @@ fun HomeView(
                             HomeViewTopBarWithSearch(
                                 query = viewModel.searchQuery.value,
                                 subtitle = greeting,
-                                onQueryChange = { viewModel.changeSearchQuery(it) },
-                                onClearClick = { viewModel.changeSearchQuery("") },
+                                onQueryChange = ::setFeedQuery,
+                                onClearClick = { setFeedQuery("") },
                                 onSettingsClick = onSettingsClicked,
                                 navController = navController,
-                                onCloseSearch = { viewModel.changeSearchQuery("") },
+                                onCloseSearch = { setFeedQuery("") },
                                 cornerRadius = settingsModel.settings.value.cornerRadius,
                                 onMenuClick = {
                                     scope.launch {
@@ -510,9 +515,7 @@ fun HomeView(
                             // large library. Without this the grid showed the "no notes" welcome
                             // screen first and then replaced it, which reads as data loss. A locked
                             // vault also reports LOADING but has hidden rows to explain instead.
-                            val notesLoading = viewModel.decryptionResult ==
-                                DecryptionResult.LOADING &&
-                                viewModel.notes.isEmpty() &&
+                            val notesLoading = leadingNote == null && pageState.loading && pageState.notes.isEmpty() &&
                                 viewModel.hiddenVaultCount == 0
                             if (notesLoading) {
                                 Box(
@@ -537,9 +540,11 @@ fun HomeView(
                                     // always-false vault mode made opening an unlocked vault note
                                     // look plain, and the next save would have dropped its
                                     // password protection.
-                                    onNoteClicked(id, displayedNotes.any { n -> n.id == id && n.encrypted })
+                                    onNoteClicked(id, selectableNotes.any { n -> n.id == id && n.encrypted })
                                 },
-                                notes = searchResults,
+                                notes = displayedNotes,
+                                leadingNote = leadingNote,
+                                gridState = gridState,
                                 selectedNotes = viewModel.selectedNotes,
                                 viewMode = settingsModel.settings.value.viewMode,
                                 searchText = viewModel.searchQuery.value.ifBlank { null },
@@ -549,7 +554,7 @@ fun HomeView(
                                     viewModel.updateNoteTitle(noteId, name)
                                 },
                                 onDeleteNote = {
-                                    val note = displayedNotes.find { note -> note.id == it }
+                                    val note = selectableNotes.find { note -> note.id == it }
                                     note?.let { n ->
                                         viewModel.trashNote(n) { trashed ->
                                             snackbar?.show(
@@ -568,7 +573,10 @@ fun HomeView(
                                     viewModel.selectedNotes.add(note)
                                     viewModel.showTagDialog.value = true
                                 },
-                                onAttachmentDelete = { id -> viewModel.deleteAttachment(id) }
+                                onAttachmentDelete = { id -> viewModel.deleteAttachment(id) },
+                                onLoadMore = { viewModel.loadMoreActiveNotes() },
+                                revealNoteId = revealNoteId,
+                                onNoteRevealed = onNoteRevealed,
                             )
                         }
                     }
@@ -587,7 +595,7 @@ fun HomeView(
                 FloatingBottomButtons(
                     navController = navController,
                     onNoteClicked = { id ->
-                        onNoteClicked(id, displayedNotes.any { n -> n.id == id && n.encrypted })
+                        onNoteClicked(id, selectableNotes.any { n -> n.id == id && n.encrypted })
                     },
                     expanded = fabExpanded,
                     onExpandedChange = { fabExpanded = it },
@@ -652,7 +660,7 @@ fun HomeView(
                                 } else {
                                     Toast.makeText(
                                         context,
-                                        context.getString(R.string.tag_select_at_least_one),
+                                        resources.getString(R.string.tag_select_at_least_one),
                                         Toast.LENGTH_SHORT
                                     ).show()
                                 }
@@ -671,7 +679,7 @@ fun HomeView(
                                 Text(stringResource(R.string.action_cancel))
                             }
                         },
-                        title = { Text(context.getString(R.string.tag_remove_many)) },
+                        title = { Text(stringResource(R.string.tag_remove_many)) },
                         text = {
                             Column {
                                 uniqueTags.forEach { tag ->
@@ -719,7 +727,7 @@ fun HomeView(
                     )
                 } else {
                     viewModel.showRemoveTagDialog.value = false
-                    Toast.makeText(context, context.getString(R.string.tag_none_to_remove), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, stringResource(R.string.tag_none_to_remove), Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -1149,6 +1157,7 @@ fun FloatingBottomButtons(
     settingsModel: SettingsViewModel
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val coroutineScope = rememberCoroutineScope()
     val defaultFileName = stringResource(R.string.default_txt_file_name)
     var showCalculator by rememberSaveable { mutableStateOf(false) }
@@ -1171,20 +1180,20 @@ fun FloatingBottomButtons(
     // The stable ids below are what gets persisted; the labels are display only, so they are free to
     // change with the app language (or an update) without losing the user's selection.
     val allFabItems = listOf(
-        FabItem("browser", Icons.Default.Search, context.getString(R.string.quick_action_browser)) {
+        FabItem("browser", Icons.Default.Search, stringResource(R.string.quick_action_browser)) {
             val url = "https://www.startpage.com"
-            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+            val intent = Intent(Intent.ACTION_VIEW, url.toUri())
             try {
                 context.startActivity(intent)
-                Toast.makeText(context, context.getString(R.string.msg_opening_browser), Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, resources.getString(R.string.msg_opening_browser), Toast.LENGTH_SHORT).show()
             } catch (e: Exception) {
-                Toast.makeText(context, context.getString(R.string.msg_no_browser_found), Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, resources.getString(R.string.msg_no_browser_found), Toast.LENGTH_SHORT).show()
             }
         },
-        FabItem("flashcard", Icons.Default.Dataset, context.getString(R.string.quick_action_flashcard)) { navController.navigate(NavRoutes.Flashback.route) },
-        FabItem("save_txt", Icons.Default.AddComment, context.getString(R.string.quick_action_save_txt)) { showDialog = true },
-        FabItem("scratchpad", Icons.Default.NoteAlt, context.getString(R.string.quick_action_scratchpad)) { navController.navigate(NavRoutes.Scratchpad.route) },
-        FabItem("calculator", Icons.Default.Calculate, context.getString(R.string.quick_action_calculator)) { showCalculator = true },
+        FabItem("flashcard", Icons.Default.Dataset, stringResource(R.string.quick_action_flashcard)) { navController.navigate(NavRoutes.Flashback.route) },
+        FabItem("save_txt", Icons.Default.AddComment, stringResource(R.string.quick_action_save_txt)) { showDialog = true },
+        FabItem("scratchpad", Icons.Default.NoteAlt, stringResource(R.string.quick_action_scratchpad)) { navController.navigate(NavRoutes.Scratchpad.route) },
+        FabItem("calculator", Icons.Default.Calculate, stringResource(R.string.quick_action_calculator)) { showCalculator = true },
         FabItem("calendar", Icons.Default.CalendarMonth, stringResource(R.string.quick_action_calendar)) { calendarState.show() },
         FabItem("trash", Icons.Default.Delete, stringResource(R.string.trash)) { navController.navigate(NavRoutes.Trash.route) },
         FabItem("add_note", Icons.Default.Edit, stringResource(R.string.add_note)) { onNoteClicked(0) }
@@ -1200,9 +1209,9 @@ fun FloatingBottomButtons(
                     context.contentResolver.openOutputStream(it)?.use { stream ->
                         stream.write(textState.toByteArray())
                     }
-                    Toast.makeText(context, context.getString(R.string.msg_text_saved), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, resources.getString(R.string.msg_text_saved), Toast.LENGTH_SHORT).show()
                 } catch (e: Exception) {
-                    Toast.makeText(context, context.getString(R.string.msg_error_with_message, e.message ?: ""), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, resources.getString(R.string.msg_error_with_message, e.message ?: ""), Toast.LENGTH_SHORT).show()
                 }
             }
         }

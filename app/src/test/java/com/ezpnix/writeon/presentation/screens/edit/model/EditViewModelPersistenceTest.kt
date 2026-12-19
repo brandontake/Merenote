@@ -64,6 +64,30 @@ class EditViewModelPersistenceTest {
     }
 
     @Test
+    fun `new route reports only an active committed note`() = pumpMainLooper {
+        val repository = FakeNoteRepository()
+        val viewModel = newViewModel(repository, EncryptionHelper(StringBuilder()))
+        viewModel.initializeRoute(0, encrypted = false)
+        settleMainTasks()
+
+        assertTrue(viewModel.saveBeforeExit())
+        assertNull(viewModel.committedNewNoteId)
+        assertTrue(repository.savedNotes.isEmpty())
+
+        viewModel.updateNoteDescription(TextFieldValue("New note"))
+        assertTrue(viewModel.saveBeforeExit())
+        val savedId = repository.savedNotes.single().id
+        assertEquals(savedId, viewModel.committedNewNoteId)
+        viewModel.initializeRoute(0, encrypted = false)
+        settleMainTasks()
+        assertEquals(savedId, viewModel.committedNewNoteId)
+
+        viewModel.updateNoteDescription(TextFieldValue(""))
+        assertTrue(viewModel.saveBeforeExit())
+        assertNull(viewModel.committedNewNoteId)
+    }
+
+    @Test
     fun `a pruned recording is trashed and undo brings the row and file back`() = pumpMainLooper {
         val audio = temporaryFolder.newFile("memo.m4a").apply { writeBytes(byteArrayOf(1, 2, 3)) }
         val repository = FakeNoteRepository()
@@ -72,11 +96,12 @@ class EditViewModelPersistenceTest {
         repository.seed(note, audioRow("aud-1", note.id, audio))
         val viewModel = newViewModel(repository, EncryptionHelper(StringBuilder()))
 
-        viewModel.setupNoteData(note.id)
+        viewModel.initializeRoute(note.id, encrypted = false)
         settleMainTasks()
         // The user deletes the attachment's line with the cursor and saves.
         viewModel.updateNoteDescription(TextFieldValue("intro\n"))
         assertTrue(viewModel.saveBeforeExit(note.id))
+        assertNull("an existing edit must not trigger a Home reveal", viewModel.committedNewNoteId)
 
         assertEquals(listOf("aud-1"), repository.lastTrashedAttachmentIds)
         assertNotNull(
@@ -259,6 +284,16 @@ class EditViewModelPersistenceTest {
         override suspend fun getAllNotesSync(): List<Note> =
             notes.values.filterNot { it.trashed }
 
+        override suspend fun getActiveNotesPage(afterId: Int, limit: Int): List<Note> =
+            notes.values.filter { !it.trashed && it.id > afterId }.sortedBy { it.id }.take(limit)
+
+        override suspend fun getTrashedNotesPage(afterId: Int, limit: Int): List<Note> =
+            notes.values.filter { it.trashed && it.id > afterId }.sortedBy { it.id }.take(limit)
+
+        override fun observeNoteListMetadata() = flowOf(notes.values.map {
+            com.ezpnix.writeon.domain.model.NoteListMetadata(it.id, it.encrypted, it.trashed, it.pinned, it.tags)
+        })
+
         override suspend fun addNote(note: Note) {
             val stored = if (note.id == 0) note.copy(id = nextId++) else note
             notes[stored.id] = stored
@@ -295,6 +330,35 @@ class EditViewModelPersistenceTest {
                 }
             }
             return stored.id
+        }
+
+        override suspend fun saveNoteWithAttachmentState(
+            note: Note,
+            upsertAttachments: List<Attachment>,
+            reviveAttachmentIds: List<String>,
+            trashAttachmentIds: List<String>,
+        ): NoteRepository.AttachmentSaveResult {
+            val id = saveNoteWithAttachments(note, upsertAttachments, reviveAttachmentIds, trashAttachmentIds)
+            return NoteRepository.AttachmentSaveResult(id, trashAttachmentIds.firstNotNullOfOrNull { attachments[it]?.trashedAt })
+        }
+
+        override suspend fun restoreSavedAttachmentState(
+            note: Note,
+            trashedAttachmentIds: List<String>,
+            revivedAttachmentIds: List<String>,
+            expectedTrashedAt: Long?,
+        ) {
+            updateNote(note)
+            for (id in trashedAttachmentIds) {
+                val attachment = attachments[id] ?: continue
+                if (expectedTrashedAt != null && attachment.trashedAt == expectedTrashedAt) {
+                    attachments[id] = attachment.copy(trashedAt = null)
+                }
+            }
+            for (id in revivedAttachmentIds) {
+                val attachment = attachments[id] ?: continue
+                if (attachment.trashedAt == null) attachments[id] = attachment.copy(trashedAt = System.currentTimeMillis())
+            }
         }
 
         override suspend fun deleteNoteWithAttachments(note: Note): List<Attachment> {

@@ -25,7 +25,6 @@
     <string name="updated_time">Last Modified</string>
     <string name="select_note">Select Note</string>
     <string name="untitled">Untitled</string>
-    <string name="description">Description</string>
     <string name="pinned">Pinned</string>
     <string name="pin">Pin</string>
     <string name="delete">Delete</string>
@@ -33,7 +32,6 @@
     <string name="yes"> Confirm</string>
     <string name="cancel"> Cancel</string>
     <string name="share">Share</string>
-    <string name="share_text">Share text</string>
     <string name="save_as_image">Save as image</string>
     <string name="image_export_too_long">This note is too long for a single image. Try exporting a shorter section.</string>
     <string name="msg_image_saved">Image saved to %1$s</string>
@@ -51,7 +49,6 @@
     <string name="sort_descending">Sort Descending</string>
     <string name="sort_description">Sort notes in ascending or descending order</string>
     <string name="sort_by_title">Sort By</string>
-    <string name="sort_by_description">Choose the criteria to order your notes</string>
     <string name="sort_by_created">Creation Date</string>
     <string name="sort_by_updated">Last Modified</string>
     <string name="sort_by_name">Title</string>
@@ -59,7 +56,6 @@
 
     <!-- Search -->
     <string name="search">Search</string>
-    <string name="search_note">Search</string>
 
     <!-- Selection -->
     <string name="select_all">Select all</string>
@@ -71,20 +67,17 @@
 
     <!-- Settings -->
     <string name="screen_settings">Settings</string>
-    <string name="display">Display</string>
     <string name="color_styles"><![CDATA[Color & Styles]]></string>
     <string name="description_color_styles">Style • Theme</string>
     <string name="language">Language &amp; Text</string>
     <string name="system_language">System Language</string>
     <string name="language_description">Change app language and font size</string>
-    <string name="description_language">Language • Font Size</string>
     <string name="radius">Radius</string>
     <string name="select_radius">Select Radius</string>
     <string name="radius_description">Customize border radius</string>
     <string name="font_size">Font Size</string>
     <string name="select_font_size">Select Font Size</string>
     <string name="enter_font_size_description">Adjust edit and preview text size</string>
-    <string name="select_font">Font</string>
 
     <!-- Themes -->
     <string name="system_theme">System Theme</string>
@@ -99,8 +92,6 @@
     <string name="extreme_amoled_mode_description">Works perfectly for AMOLED Devices</string>
 
     <!-- View / Reader -->
-    <string name="minimalistic_mode">Reader Mode</string>
-    <string name="minimalistic_mode_description">Changes the way the notes look</string>
 
     <!-- Backup / Restore -->
     <string name="backup_restore">Fingerprint • Security</string>
@@ -110,16 +101,13 @@
     <string name="restore">Restore</string>
     <string name="auto_backup">Automatic Backup</string>
     <string name="auto_backup_description">Saves an encrypted copy of your notes in the app\'s private storage every day, keeping the newest seven but never more than 200 MB in total (oldest copies are deleted first; at least three are always kept). They can be restored from Settings → Cloud on this device only - the encryption key never leaves the phone</string>
-    <string name="backup_dropdown">Backup</string>
     <string name="backup_description">Store or restore all notes to/from a zip file. Note that this replaces your entire existing notes as well as clearing the recycle bin.</string>
     <!-- SEC-03: vault content makes the local database backup encrypted even when the switch is off. -->
     <string name="backup_vault_requires_encryption">This library contains vault notes. A database backup that includes them (and their media) must be encrypted, so a password is required.</string>
     <string name="backup_vault_requires_password">This backup must be encrypted. Choose a password and export again.</string>
-    <string name="restore_description">Restore notes from a zip file</string>
 
     <!-- File Import -->
     <string name="file_import_title">Import</string>
-    <string name="file_import_description">Import other text files as notes</string>
     <string name="file_import_success">Successfully imported</string>
     <string name="file_import_error">Couldn\'t import</string>
     <string name="file_import_partial_error">Import of some files failed</string>
@@ -127,20 +115,14 @@
     <!-- Markdown / Extras -->
     <string name="markdown">Markdown formatting</string>
     <string name="markdown_description">Turn off to also hide split preview</string>
-    <string name="description_markdown">Support • Images</string>
-    <string name="images_support">Images Support</string>
-    <string name="description_widgets">Widgets • Markdown</string>
 
     <!-- Tools -->
     <string name="tools">Tools</string>
     <string name="description_tools">Sort • Customization</string>
 
     <!-- History -->
-    <string name="history">History</string>
-    <string name="description_history">History • Revert</string>
 
     <!-- Security / Vault -->
-    <string name="security">Secure</string>
     <!-- A7: shown when the encrypted app-lock store was unreadable and had to be reset. -->
     <string name="lock_reset_warning">Your app lock could not be read, so it was turned off. Please set it up again to keep your notes protected.</string>
     <string name="encrypt_database">Encrypt Database</string>
@@ -151,30 +133,20 @@
     <string name="vault_locked_notes">Locked vault notes: %1$d</string>
     <string name="vault_unlock">Unlock</string>
     <string name="vault_wrong_password">Wrong password</string>
-    <string name="invalid_password">Invalid Password</string>
-    <string name="password_delete">Delete Password</string>
     <string name="screen_protection">Screen Protection</string>
     <string name="screen_protection_description">Blurs content when app is switched..\nProtects app from screenshots…</string>
     <string name="biometric_authentication">Biometric Authentication</string>
-    <string name="biometric_authentication_description">Unlock WriteOn with your fingerprint or face</string>
-    <string name="vault_description">Enable extra layer of protection</string>
-    <string name="vault_locked_cannot_save">Unlock the vault before saving this note</string>
     <string name="decrypt_failed_placeholder">⚠️ Cannot decrypt</string>
     <string name="decrypt_failed_notes">%1$d notes could not be decrypted</string>
     <string name="decrypt_failed_cannot_save">This note cannot be decrypted, so it cannot be saved</string>
 
     <!-- General -->
-    <string name="database">Database</string>
-    <string name="not_supported">Not supported yet</string>
     <string name="note_details">Note Details</string>
-    <string name="cloud">Cloud</string>
     <string name="predictive_back">Predictive Back</string>
     <string name="predictive_back_description">Preview the previous screen while swiping back</string>
     <string name="homepage">Go Back to Homepage</string>
     <string name="others">Others</string>
-    <string name="feature">Hello there</string>
     <string name="support">(✦) WriteOn: Simple Notepad</string>
-    <string name="support_description">Show your love</string>
     <string name="support_youtube">YouTube</string>
     <string name="support_github">GitHub</string>
     <string name="support_kofi">KoFi</string>
@@ -212,19 +184,15 @@
 
     <!-- Fun -->
     <string name="announcements">✦ Open Source Licenses</string>
-    <string name="discord">Discord</string>
     <string name="privacy">Privacy</string>
     <string name="unsupported_image_size">Image Size is too huge(15mb)</string>
     <string name="description_cloud">Save your notes locally and on the cloud</string>
     <string name="pattern_authentication">Pattern Authentication</string>
-    <string name="pattern_authentication_description">Draw a pattern to unlock WriteOn</string>
     <string name="pin_authentication">Pin Authentication</string>
-    <string name="pin_authentication_description">Enter a 4 to 6 digit PIN to unlock WriteOn</string>
 
     <string name="trash">Recycle Bin</string>
     <string name="trash_empty">Recycle bin is empty!</string>
     <string name="delete_forever">Delete</string>
-    <string name="confirm_restore">Restore selected note(s)?</string>
     <string name="confirm_delete">Delete note(s) permanently?</string>
     <string name="edit">Edit</string>
     <string name="empty_description">No description yet…</string>
@@ -259,16 +227,13 @@
     <string name="cd_copy">Copy note to clipboard</string>
     <string name="cd_toolbar_prev_page">Formatting tools, previous page</string>
     <string name="cd_toolbar_next_page">Formatting tools, next page</string>
-    <string name="translate_copied_hint">Note copied to clipboard - paste it into the translator</string>
     <string name="cd_details">Details</string>
     <string name="cd_guide">Guide</string>
     <string name="cd_info">Info</string>
     <string name="cd_note_image">Note Image</string>
-    <string name="cd_options">Options</string>
     <string name="cd_preview">Preview</string>
     <string name="cd_redo">Redo</string>
     <string name="cd_select_all">Select All</string>
-    <string name="cd_show_options">Show Options</string>
     <string name="cd_undo">Undo</string>
     <string name="clipboard_label_copied_text">Copied Text</string>
     <string name="cloud_auto_backup_disabled">Disabled Auto-Backup</string>
@@ -300,13 +265,10 @@
     <string name="cloud_webdav_restore_completed">WebDAV restore completed! App will restart now.</string>
     <string name="cloud_webdav_restore_started">WebDAV restore started</string>
     <string name="cloud_webdav_restore_confirm_title">Restore from WebDAV?</string>
-    <string name="cloud_webdav_restore_confirm_message">Every note currently on this device will be replaced by the backup on the server. This cannot be undone. Export a local backup first if you need to keep the current notes.</string>
     <string name="cloud_local_restore_confirm_title">Restore this backup?</string>
-    <string name="cloud_local_restore_confirm_message">Every note currently on this device will be replaced by the selected backup. This cannot be undone. Export a local backup first if you need to keep the current notes.</string>
     <string name="auto_backup_restore">Restore automatic backup</string>
     <string name="auto_backup_restore_desc">Puts the notes back from the newest daily backup made on this device. Automatic backups are encrypted with a key that never leaves this device, so this only works here - moving to a new phone needs a WebDAV or local backup.</string>
     <string name="auto_backup_restore_confirm_title">Restore the automatic backup?</string>
-    <string name="auto_backup_restore_confirm_message">Every note currently on this device will be replaced by the newest automatic backup (made %1$s). This cannot be undone.</string>
     <string name="auto_backup_restore_pick">Choose an automatic backup</string>
     <string name="auto_backup_none">No automatic backups on this device yet. Turn on automatic backup and check back after the next daily run.</string>
     <string name="auto_backup_decrypt_failed">This automatic backup could not be decrypted. It was made by a different install or device, or the file is damaged.</string>
@@ -353,7 +315,6 @@
     <string name="device_sdk_level">SDK Level</string>
     <string name="device_security_patch">Security Patch</string>
     <string name="device_storage">Storage</string>
-    <string name="drawer_user">User</string>
     <string name="enter_text">Enter text</string>
     <string name="error">Error</string>
     <string name="expand_collapse">Expand/Collapse</string>
@@ -407,9 +368,8 @@
     <string name="fmt_insert_image">Insert Image</string>
     <string name="fmt_record_audio">Record Audio</string>
     <string name="record_audio_title">Record Audio</string>
-    <string name="record_audio_start">Start</string>
     <string name="record_audio_stop_insert">Done &amp; Insert</string>
-    <string name="record_audio_recording">Recording...</string>
+    <string name="record_audio_recording">Recording…</string>
     <string name="record_audio_ready">Ready to record</string>
     <string name="record_audio_permission_denied">Microphone permission denied</string>
     <string name="record_audio_failed">Recording failed</string>
@@ -459,8 +419,6 @@
     <string name="notif_pinned_to">Pinned to Notification</string>
     <string name="notif_unpinned">Unpinned from Notification</string>
     <string name="notif_untitled_note">Untitled Note</string>
-    <string name="notification_permission_denied">Notification permission denied!</string>
-    <string name="notification_permission_granted">Notification permission granted!</string>
     <string name="open_drawer">Open Drawer</string>
     <string name="pin_to_notification">Pin to Notification</string>
     <string name="privacy_db_encryption_disabled">Database Encryption Disabled</string>
@@ -477,7 +435,7 @@
     <string name="quick_export">Quick Export</string>
     <string name="save_as_txt">Save as TXT</string>
     <string name="scratchpad_about">About: This section is where you can type anything in just one single area. Warning: Data will be deleted if app restarts or is uninstalled.</string>
-    <string name="scratchpad_placeholder">Type here...</string>
+    <string name="scratchpad_placeholder">Type here…</string>
     <string name="default_txt_file_name">note.txt</string>
     <string name="select_an_item">Select an Item</string>
     <string name="settings_locked">Locked</string>
@@ -518,11 +476,8 @@
 
     <!-- Custom Font in Note -->
     <string name="custom_font_title">Custom Note Font</string>
-    <string name="custom_font_desc">Select a local font file (.ttf / .otf) for note content.</string>
-    <string name="select_font_file">Select Font File</string>
     <string name="choose_local_font">Choose Local Font</string>
     <string name="reset_default_font">Restore Default Font</string>
-    <string name="font_loaded_success">Font applied: %1$s</string>
     <string name="font_load_failed">Failed to load font file: %1$s</string>
     <string name="font_reset_success">Default font restored</string>
     <string name="current_font_label">Current font: %1$s</string>

@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
@@ -39,6 +40,7 @@ fun ScratchpadScreen(
     settingsViewModel: SettingsViewModel
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     // DAT-10: load once, then ask whether the stored value could be opened at all. An
     // undecryptable scratchpad used to come back as "" - an empty editor whose next save wrote
     // over the only copy of the old text.
@@ -68,9 +70,9 @@ fun ScratchpadScreen(
                     context.contentResolver.openOutputStream(it)?.use { stream ->
                         stream.write(textState.text.toByteArray())
                     }
-                    Toast.makeText(context, context.getString(R.string.msg_text_saved), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, resources.getString(R.string.msg_text_saved), Toast.LENGTH_SHORT).show()
                 } catch (e: Exception) {
-                    Toast.makeText(context, context.getString(R.string.msg_error_with_message, e.message ?: ""), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, resources.getString(R.string.msg_error_with_message, e.message ?: ""), Toast.LENGTH_SHORT).show()
                 }
             }
             // Re-entering composition after the picker lets the pending session close run; if the
@@ -86,14 +88,14 @@ fun ScratchpadScreen(
     val startExport: () -> Unit = export@{
         if (exportInFlight) return@export
         exportInFlight = true
-        Toast.makeText(context, context.getString(R.string.msg_exporting), Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, resources.getString(R.string.msg_exporting), Toast.LENGTH_SHORT).show()
         try {
-            saveToFileLauncher.launch(context.getString(R.string.default_txt_file_name))
+            saveToFileLauncher.launch(resources.getString(R.string.default_txt_file_name))
         } catch (error: Exception) {
             exportInFlight = false
             Toast.makeText(
                 context,
-                context.getString(R.string.msg_error_with_message, error.message ?: ""),
+                resources.getString(R.string.msg_error_with_message, error.message ?: ""),
                 Toast.LENGTH_SHORT
             ).show()
         }
@@ -210,11 +212,11 @@ fun ScratchpadScreen(
                             textState = undoStack.removeAt(undoStack.lastIndex)
                         }
                     }) {
-                        Icon(Icons.AutoMirrored.Rounded.Undo, contentDescription = context.getString(R.string.cd_undo), tint = MaterialTheme.colorScheme.primary)
+                        Icon(Icons.AutoMirrored.Rounded.Undo, contentDescription = stringResource(R.string.cd_undo), tint = MaterialTheme.colorScheme.primary)
                     }
 
                     IconButton(onClick = startExport) {
-                        Icon(Icons.Rounded.AddComment, contentDescription = context.getString(R.string.save_as_txt), tint = MaterialTheme.colorScheme.primary)
+                        Icon(Icons.Rounded.AddComment, contentDescription = stringResource(R.string.save_as_txt), tint = MaterialTheme.colorScheme.primary)
                     }
 
                     IconButton(onClick = {
@@ -300,8 +302,8 @@ fun ScratchpadScreen(
                 if (showSaveDialog) {
                     AlertDialog(
                         onDismissRequest = { showSaveDialog = false },
-                        title = { Text(context.getString(R.string.unsaved_changes_title)) },
-                        text = { Text(context.getString(R.string.unsaved_changes_message)) },
+                        title = { Text(stringResource(R.string.unsaved_changes_title)) },
+                        text = { Text(stringResource(R.string.unsaved_changes_message)) },
                         confirmButton = {
                             TextButton(
                                 enabled = !unreadable,
@@ -309,15 +311,15 @@ fun ScratchpadScreen(
                                     // saveNote refuses while the stored value is unreadable, so
                                     // the confirmation is only claimed for a real write.
                                     if (settingsViewModel.saveNote(textState.text)) {
-                                        Toast.makeText(context, context.getString(R.string.msg_note_saved), Toast.LENGTH_SHORT).show()
+                                        Toast.makeText(context, resources.getString(R.string.msg_note_saved), Toast.LENGTH_SHORT).show()
                                         showSaveDialog = false
                                         navController.navigateUp()
                                     } else {
-                                        Toast.makeText(context, context.getString(R.string.restore_fix_scratchpad_save_blocked), Toast.LENGTH_LONG).show()
+                                        Toast.makeText(context, resources.getString(R.string.restore_fix_scratchpad_save_blocked), Toast.LENGTH_LONG).show()
                                     }
                                 }
                             ) {
-                                Text(context.getString(R.string.action_save))
+                                Text(stringResource(R.string.action_save))
                             }
                         },
                         dismissButton = {

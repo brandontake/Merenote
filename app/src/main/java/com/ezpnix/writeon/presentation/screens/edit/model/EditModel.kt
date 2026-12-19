@@ -430,7 +430,9 @@ class EditViewModel @Inject constructor(
          * Only rows that were live at plan time are here, so undo cannot revive something the user
          * had already trashed before this save.
          */
-        val prunedAttachmentIds: List<String> = emptyList()
+        val prunedAttachmentIds: List<String> = emptyList(),
+        val revivedAttachmentIds: List<String> = emptyList(),
+        val attachmentTrashTimestamp: Long? = null,
     )
 
     /**
@@ -462,6 +464,14 @@ class EditViewModel @Inject constructor(
      * just created instead of a second insert of the same note (V-6).
      */
     private var committedNoteId = 0
+
+    /** Real Room id only when this new-note route still has an active committed row. */
+    val committedNewNoteId: Int?
+        get() = committedNoteId.takeIf {
+            it > 0 && originalRouteNoteId == 0 && !lastSaveMovedToTrash
+        }
+
+    private var originalRouteNoteId: Int? = null
 
     /**
      * Text the last committed save wrote.
@@ -834,16 +844,16 @@ class EditViewModel @Inject constructor(
                         previous = freshBase,
                         saved = freshNote,
                         prunedAttachmentIds = freshPlan.prunedRows.map { it.id },
+                        revivedAttachmentIds = freshPlan.reviveIds,
                     )
-                    savePoint = freshPoint
-                    val writtenId = noteUseCase.saveNoteWithAttachments(
+                    val result = noteUseCase.saveNoteWithAttachmentState(
                         note = freshNote,
                         upsertAttachments = freshPlan.upsert,
                         reviveAttachmentIds = freshPlan.reviveIds,
                         trashAttachmentIds = freshPlan.prunedRows.map { it.id },
                     )
                     effectivePlan = freshPlan
-                    effectivePoint = freshPoint
+                    effectivePoint = freshPoint.copy(attachmentTrashTimestamp = result.trashedAt)
                     effectiveBody = bodyToSave
                     effectiveName = nameToSave
                     effectiveHasContent = hasContentForSave
@@ -853,10 +863,10 @@ class EditViewModel @Inject constructor(
                     // finds them. The version just written is the one that lands in the trash.
                     if (!hasContentForSave) {
                         noteUseCase.moveToTrash(
-                            if (freshNote.id != 0) freshNote else freshNote.copy(id = writtenId)
+                            if (freshNote.id != 0) freshNote else freshNote.copy(id = result.noteId)
                         )
                     }
-                    writtenId
+                    result.noteId
                 }
             }
             // SEC-02 residual: sealing a vault note must not interleave with another surface's
@@ -890,6 +900,7 @@ class EditViewModel @Inject constructor(
                 updateNoteId(savedId)
             }
             if (savedId > 0 && id == 0) {
+                committedNoteId = savedId
                 setupNoteData(savedId)
             }
             // Only after the commit: deleting rows' files before the transaction could leave rows
@@ -1141,13 +1152,12 @@ class EditViewModel @Inject constructor(
         }
         val previous = point.previous
         if (previous != null) {
-            // DAT-02: the save moved the rows its new body dropped to the recycle bin rather than
-            // deleting them, precisely so this undo can bring the restored body's links back. The
-            // ids were live at plan time, so nothing that was already in the bin is revived.
-            if (point.prunedAttachmentIds.isNotEmpty()) {
-                noteUseCase.setAttachmentsTrashed(point.prunedAttachmentIds, null)
-            }
-            noteUseCase.restoreNote(previous)
+            noteUseCase.restoreSavedAttachmentState(
+                note = previous,
+                prunedAttachmentIds = point.prunedAttachmentIds,
+                revivedAttachmentIds = point.revivedAttachmentIds,
+                trashTimestamp = point.attachmentTrashTimestamp,
+            )
             // Forced: undo's whole purpose is to put the stored text back even though it
             // differs from what the fields hold right now.
             syncNote(previous, forceText = true)
@@ -1169,6 +1179,7 @@ class EditViewModel @Inject constructor(
                 return
             }
             noteUseCase.deleteNoteById(savedId)
+            committedNoteId = 0
             _originalNote.value = null
             _noteId.value = 0
             _noteCreatedTime.value = System.currentTimeMillis()
@@ -1395,6 +1406,13 @@ class EditViewModel @Inject constructor(
      * so calling this again for the same note left a second live collector writing the same fields
      * from the same flow, and there was no way to stop observing a note the editor had moved on from.
      */
+    internal fun initializeRoute(id: Int, encrypted: Boolean) {
+        if (originalRouteNoteId != null) return
+        originalRouteNoteId = id
+        updateIsEncrypted(encrypted)
+        setupNoteData(id)
+    }
+
     fun setupNoteData(id: Int = noteId.value) {
         noteJob?.cancel()
         noteJob = null

@@ -1,5 +1,6 @@
 package com.ezpnix.writeon.presentation.components.markdown
 
+import androidx.core.content.edit
 import android.content.Context
 import android.util.Log
 import androidx.compose.runtime.mutableStateMapOf
@@ -57,7 +58,7 @@ object AudioLabelStore {
             Log.w(TAG, "Could not seal an audio label; it will not be persisted")
             return
         }
-        prefs(context).edit().putString(path, sealed).apply()
+        prefs(context).edit { putString(path, sealed) }
     }
 
     /**
@@ -87,7 +88,7 @@ object AudioLabelStore {
             if (!crypto.isSealed(value)) {
                 // SEC-10 migration for labels written before this change.
                 runCatching { crypto.seal(plain) }.getOrNull()?.let { sealed ->
-                    prefs(context).edit().putString(key, sealed).apply()
+                    prefs(context).edit { putString(key, sealed) }
                 }
             }
         }

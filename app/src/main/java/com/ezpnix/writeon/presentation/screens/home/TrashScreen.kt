@@ -61,10 +61,11 @@ fun TrashScreen(
     navController: NavController,
     viewModel: HomeViewModel = hiltViewModel()
 ) {
-    val trashedNotes by viewModel.trashedNotesFlow
-        .collectAsStateWithLifecycle(initialValue = emptyList())
+    LaunchedEffect(viewModel) { viewModel.startTrashNotes() }
+    val trashedNotes = viewModel.trashPage.notes
+    val trashPage = viewModel.trashPage
 
-    val selectedNotes = remember { mutableStateListOf<Note>() }
+    val selectedNotes = viewModel.trashSelection
     // Only the ids survive a configuration change: Note is a plain data class and is neither
     // Parcelable nor Serializable, so it cannot go into a Bundle.
     var longPressedNoteId by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -237,8 +238,7 @@ fun TrashScreen(
                 ) {
                     Button(
                         onClick = {
-                            selectedNotes.forEach { viewModel.restoreNote(it) }
-                            selectedNotes.clear()
+                    viewModel.restoreSelectedNotes()
                         },
                         modifier = Modifier.weight(1f),
                         enabled = selectedNotes.isNotEmpty()
@@ -290,7 +290,17 @@ fun TrashScreen(
                 }
             }
 
-            if (trashedNotes.isEmpty()) {
+                    if (trashPage.loading && trashedNotes.isEmpty()) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator()
+                        }
+                    } else if (trashPage.failed && trashedNotes.isEmpty()) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            TextButton(onClick = { viewModel.loadMoreTrashNotes() }) {
+                                Text(stringResource(R.string.cancel))
+                            }
+                        }
+                    } else if (trashedNotes.isEmpty()) {
                 Box(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
@@ -334,7 +344,8 @@ fun TrashScreen(
                     viewMode = true,
                     isDeleteClicked = false,
                     animationFinished = {},
-                    swipeEnabled = false
+                    swipeEnabled = false,
+                    onLoadMore = { viewModel.loadMoreTrashNotes() },
                 )
             }
             }

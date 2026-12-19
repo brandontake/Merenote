@@ -1,5 +1,6 @@
 package com.ezpnix.writeon.presentation.screens.settings.model
 
+import androidx.core.content.edit
 import android.content.Context
 import android.content.SharedPreferences
 import android.net.Uri
@@ -165,7 +166,7 @@ class SettingsViewModel @Inject constructor(
 
     /** T4: Tools only needs the note side-effects of opening settings, not the use case itself. */
     fun refreshNotes() {
-        noteUseCase.observe()
+        noteUseCase.observeFullList()
     }
 
     private val _dynamicPlaceholder = MutableStateFlow(context.getString(R.string.app_subtitle))
@@ -303,7 +304,7 @@ class SettingsViewModel @Inject constructor(
             showToast(context.getString(R.string.error), context)
             return false
         }
-        sharedPreferences.edit().putString("note", stored).apply()
+        sharedPreferences.edit { putString("note", stored) }
         return true
     }
 
@@ -330,7 +331,7 @@ class SettingsViewModel @Inject constructor(
         if (opened == null) {
             Log.e(TAG, "Scratchpad ciphertext could not be opened; leaving it in place")
             runCatching {
-                sharedPreferences.edit().putString("note_corrupt", stored).apply()
+                sharedPreferences.edit { putString("note_corrupt", stored) }
             }
             scratchpadUnreadable = true
             return ""
@@ -367,7 +368,7 @@ class SettingsViewModel @Inject constructor(
             .orEmpty()
             .toMutableSet()
         if (!acknowledged.add(key)) return
-        sharedPreferences.edit().putStringSet(CLEARTEXT_ACK_KEY, acknowledged).apply()
+        sharedPreferences.edit { putStringSet(CLEARTEXT_ACK_KEY, acknowledged) }
     }
 
     /**
@@ -573,7 +574,7 @@ class SettingsViewModel @Inject constructor(
             // Keep a copy of the unreadable payload: overwriting the key is exactly the failure
             // mode this branch exists to prevent, so the bytes must survive somewhere recoverable.
             runCatching {
-                flashPrefs.edit().putString("flashcards_key_corrupt", stored).apply()
+                flashPrefs.edit { putString("flashcards_key_corrupt", stored) }
             }
             return emptyList()
         }
@@ -587,7 +588,7 @@ class SettingsViewModel @Inject constructor(
             Log.e(TAG, "Could not parse stored flashcards; keeping them out of the save path", e)
             flashcardsUnreadable = true
             runCatching {
-                flashPrefs.edit().putString("flashcards_key_corrupt", stored).apply()
+                flashPrefs.edit { putString("flashcards_key_corrupt", stored) }
             }
             emptyList()
         }

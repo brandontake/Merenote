@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
+import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Help
@@ -53,6 +55,8 @@ fun NoteFilter(
     onSearch: () -> Unit = {},
     modifier: Modifier = Modifier,
     navController: NavController? = null,
+    /** Request the next feed window as the current grid approaches its end. */
+    onLoadMore: (() -> Unit)? = null,
     /**
      * UX-09: the home entry's ViewModel, used only to publish [LocalNoteCheckboxToggle] to the
      * cards. Defaulted so HomeScreen's call does not change; the recycle bin does not use this
@@ -64,12 +68,13 @@ fun NoteFilter(
      * card back. Null keeps the old `onNoteUpdate` path for the widget chooser.
      */
     onNoteTitleUpdate: ((Int, String) -> Unit)? = null,
+    leadingNote: Note? = null,
+    gridState: LazyStaggeredGridState = rememberLazyStaggeredGridState(),
+    revealNoteId: Int? = null,
+    onNoteRevealed: ((Int) -> Unit)? = null,
 ) {
-    // PERF-04: `notes` arrives already search-filtered, tag-filtered and sorted. The scan itself
-    // moved to HomeViewModel, where a debounce and Dispatchers.Default keep it off the composition
-    // thread; `searchText` is only the empty-state message's input now.
-    val filteredNotes = notes
-    if (filteredNotes.isEmpty()) {
+    // Home already applied search, filter, and sort to the regular feed.
+    if (notes.isEmpty() && leadingNote == null) {
         Placeholder(
             placeholderIcon = {
                 Row(
@@ -110,7 +115,9 @@ fun NoteFilter(
                 settingsViewModel = settingsViewModel,
                 containerColor = containerColor,
                 onNoteClicked = onNoteClicked,
-                notes = filteredNotes,
+                notes = notes,
+                leadingNote = leadingNote,
+                gridState = gridState,
                 shape = shape,
                 onNoteUpdate = onNoteUpdate,
                 selectedNotes = selectedNotes,
@@ -120,7 +127,10 @@ fun NoteFilter(
                 onPinNote = onPinNote,
                 onTagNote = onTagNote,
                 swipeEnabled = swipeEnabled,
-                onAttachmentDelete = onAttachmentDelete
+                onAttachmentDelete = onAttachmentDelete,
+                onLoadMore = onLoadMore,
+                revealNoteId = revealNoteId,
+                onNoteRevealed = onNoteRevealed,
             )
         }
     }

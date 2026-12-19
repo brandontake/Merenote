@@ -129,6 +129,9 @@ class EditViewModelStaleSegmentTest {
     private object UnusedNoteRepository : NoteRepository {
         override fun getAllNotes(): Flow<List<Note>> = emptyFlow()
         override suspend fun getAllNotesSync(): List<Note> = error("unused")
+        override suspend fun getActiveNotesPage(afterId: Int, limit: Int): List<Note> = error("unused")
+        override suspend fun getTrashedNotesPage(afterId: Int, limit: Int): List<Note> = error("unused")
+        override fun observeNoteListMetadata() = emptyFlow<List<com.ezpnix.writeon.domain.model.NoteListMetadata>>()
         override suspend fun addNote(note: Note) = error("unused")
         override suspend fun updateNote(note: Note) = error("unused")
         override suspend fun deleteNote(note: Note) = error("unused")

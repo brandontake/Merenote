@@ -26,7 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -47,7 +47,7 @@ fun PinSetupDialog(
     onDismiss: () -> Unit,
     onEnabled: () -> Unit,
 ) {
-    val context = LocalContext.current
+    val resources = LocalResources.current
     var firstPin by remember { mutableStateOf<String?>(null) }
     var pin by remember { mutableStateOf("") }
     var errorMessage by remember { mutableStateOf<String?>(null) }
@@ -57,7 +57,7 @@ fun PinSetupDialog(
         val first = firstPin
         when {
             entered.length < LockManager.MIN_PIN_LENGTH ->
-                errorMessage = context.getString(R.string.lock_setup_pin_length)
+                errorMessage = resources.getString(R.string.lock_setup_pin_length)
 
             first == null -> {
                 firstPin = entered
@@ -73,7 +73,7 @@ fun PinSetupDialog(
             else -> {
                 firstPin = null
                 pin = ""
-                errorMessage = context.getString(R.string.lock_setup_pin_mismatch)
+                errorMessage = resources.getString(R.string.lock_setup_pin_mismatch)
             }
         }
     }
@@ -104,7 +104,7 @@ fun PatternSetupDialog(
     onDismiss: () -> Unit,
     onEnabled: () -> Unit,
 ) {
-    val context = LocalContext.current
+    val resources = LocalResources.current
     var firstPattern by remember { mutableStateOf<List<Int>?>(null) }
     var pattern by remember { mutableStateOf(emptyList<Int>()) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
@@ -114,7 +114,7 @@ fun PatternSetupDialog(
         when {
             drawn.size < LockManager.MIN_PATTERN_CELLS ->
                 if (drawn.isNotEmpty()) {
-                    errorMessage = context.getString(R.string.lock_setup_pattern_short)
+                    errorMessage = resources.getString(R.string.lock_setup_pattern_short)
                 }
 
             first == null -> {
@@ -129,7 +129,7 @@ fun PatternSetupDialog(
 
             else -> {
                 firstPattern = null
-                errorMessage = context.getString(R.string.lock_setup_pattern_mismatch)
+                errorMessage = resources.getString(R.string.lock_setup_pattern_mismatch)
             }
         }
         pattern = emptyList()
@@ -172,7 +172,7 @@ fun PinVerifyDialog(
     onDismiss: () -> Unit,
     onVerified: () -> Unit,
 ) {
-    val context = LocalContext.current
+    val resources = LocalResources.current
     var pin by remember { mutableStateOf("") }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
@@ -181,7 +181,7 @@ fun PinVerifyDialog(
             onVerified()
         } else {
             pin = ""
-            errorMessage = context.getString(R.string.lock_wrong_pin)
+            errorMessage = resources.getString(R.string.lock_wrong_pin)
         }
     }
 
@@ -208,7 +208,7 @@ fun PatternVerifyDialog(
     onDismiss: () -> Unit,
     onVerified: () -> Unit,
 ) {
-    val context = LocalContext.current
+    val resources = LocalResources.current
     var pattern by remember { mutableStateOf(emptyList<Int>()) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
@@ -217,7 +217,7 @@ fun PatternVerifyDialog(
             if (lockManager.verifyPattern(drawn)) {
                 onVerified()
             } else {
-                errorMessage = context.getString(R.string.lock_wrong_pattern)
+                errorMessage = resources.getString(R.string.lock_wrong_pattern)
             }
         }
         pattern = emptyList()

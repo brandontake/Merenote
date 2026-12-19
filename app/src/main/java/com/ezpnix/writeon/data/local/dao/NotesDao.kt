@@ -36,6 +36,18 @@ interface NoteDao {
     @Query("SELECT * FROM `notes-table` WHERE trashed = 0")
     suspend fun getAllNotesSync(): List<Note>
 
+    /** Home feed keyset page; only active notes are materialized and decrypted. */
+    @Query("SELECT * FROM `notes-table` WHERE trashed = 0 AND id > :afterId ORDER BY id ASC LIMIT :limit")
+    suspend fun getActiveNotesPage(afterId: Int, limit: Int): List<Note>
+
+    /** Recycle-bin keyset page; avoids deserializing/decrypting rows outside the bin. */
+    @Query("SELECT * FROM `notes-table` WHERE trashed = 1 AND id > :afterId ORDER BY id ASC LIMIT :limit")
+    suspend fun getTrashedNotesPage(afterId: Int, limit: Int): List<Note>
+
+    // Intentionally not distinct: a body-only edit must also invalidate loaded pages.
+    @Query("SELECT id, encrypted, trashed, pinned, tags FROM `notes-table`")
+    fun observeNoteListMetadata(): Flow<List<com.ezpnix.writeon.domain.model.NoteListMetadata>>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun addNote(note: Note)
 

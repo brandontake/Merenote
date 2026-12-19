@@ -290,7 +290,7 @@ fun OnColumnsClicked(
     initialCount: Int,
     onConfirm: (Int) -> Unit
 ) {
-    var sliderPos by remember { mutableStateOf((initialCount - 1).toFloat() / 4f) }
+    var sliderPos by remember { mutableFloatStateOf((initialCount - 1).toFloat() / 4f) }
     val count = (sliderPos * 4).roundToInt() + 1
 
     Dialog(onDismissRequest = { onConfirm(count) }) {

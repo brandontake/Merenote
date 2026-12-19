@@ -1,5 +1,6 @@
 package com.ezpnix.writeon.data.backup
 
+import androidx.core.content.edit
 import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
@@ -173,11 +174,11 @@ object WebDavBackupState {
 
     /** Drops every notice. The copies themselves are not deleted: they are on the user's server. */
     fun clearConflicts(context: Context) {
-        preferences(context).edit()
-            .remove(CONFLICTS_KEY)
-            .remove(LEGACY_CONFLICT_KEY)
-            .remove(CONFLICT_VALIDATORS_KEY)
-            .apply()
+        preferences(context).edit {
+            remove(CONFLICTS_KEY)
+            remove(LEGACY_CONFLICT_KEY)
+            remove(CONFLICT_VALIDATORS_KEY)
+        }
     }
 
     /**
@@ -210,18 +211,19 @@ object WebDavBackupState {
         urls: List<String>,
         validators: Map<String, String> = emptyMap(),
     ) {
-        val editor = preferences(context).edit().remove(LEGACY_CONFLICT_KEY)
-        if (urls.isEmpty()) {
-            editor.remove(CONFLICTS_KEY)
-        } else {
-            editor.putString(CONFLICTS_KEY, JSONArray(urls).toString())
+        preferences(context).edit {
+            remove(LEGACY_CONFLICT_KEY)
+            if (urls.isEmpty()) {
+                remove(CONFLICTS_KEY)
+            } else {
+                putString(CONFLICTS_KEY, JSONArray(urls).toString())
+            }
+            if (validators.isEmpty()) {
+                remove(CONFLICT_VALIDATORS_KEY)
+            } else {
+                putString(CONFLICT_VALIDATORS_KEY, JSONObject(validators).toString())
+            }
         }
-        if (validators.isEmpty()) {
-            editor.remove(CONFLICT_VALIDATORS_KEY)
-        } else {
-            editor.putString(CONFLICT_VALIDATORS_KEY, JSONObject(validators).toString())
-        }
-        editor.apply()
     }
 
     private fun preferences(context: Context) =

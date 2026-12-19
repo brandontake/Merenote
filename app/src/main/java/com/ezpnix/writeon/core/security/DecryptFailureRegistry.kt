@@ -84,6 +84,22 @@ object DecryptFailureRegistry {
         }
     }
 
+    /** Merge one keyset page without discarding failures reported by other pages. */
+    fun mergePage(scope: String, rowIds: Set<Int>, failedIds: Set<Int>) {
+        synchronized(lock) {
+            val previous = scopes[scope]
+            val mergedRows = HashSet<Int>().apply { previous?.rowIds?.let(::addAll); addAll(rowIds) }
+            val mergedFailures = HashSet<Int>().apply {
+                previous?.failedIds?.let(::addAll)
+                removeAll(rowIds)
+                addAll(failedIds)
+            }
+            scopes[scope] = Scope(mergedRows, mergedFailures)
+            observedFailures.removeAll(rowIds - failedIds)
+            publishLocked()
+        }
+    }
+
     /** Records a failure seen on a single-row read (the editor's `getNoteById`). */
     fun markFailed(id: Int) {
         synchronized(lock) {

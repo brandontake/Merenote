@@ -54,6 +54,8 @@ import com.ezpnix.writeon.presentation.screens.settings.widgets.SettingsBox
 @Composable
 fun ToolsScreen(navController: NavController, settingsViewModel: SettingsViewModel) {
     val context = LocalContext.current
+    val greetingSaved = stringResource(R.string.tools_text_updated)
+    val greetingNotSaved = stringResource(R.string.tools_text_not_updated)
     LaunchedEffect(Unit) { settingsViewModel.refreshNotes() }
     var showSearchDialog by remember { mutableStateOf(false) }
     var showSortByDialog by remember { mutableStateOf(false) }
@@ -283,19 +285,19 @@ fun ToolsScreen(navController: NavController, settingsViewModel: SettingsViewMod
                         // Saving the greeting no longer navigates to Home: the user stays on Tools
                         // where they opened the dialog.
                         showSearchDialog = false
-                        Toast.makeText(context, context.getString(R.string.tools_text_updated), Toast.LENGTH_SHORT)
+                        Toast.makeText(context, greetingSaved, Toast.LENGTH_SHORT)
                             .show()
                     }) {
-                        Text(context.getString(R.string.action_save))
+                        Text(stringResource(R.string.action_save))
                     }
                 },
                 dismissButton = {
                     TextButton(onClick = {
                         showSearchDialog = false
-                        Toast.makeText(context, context.getString(R.string.tools_text_not_updated), Toast.LENGTH_SHORT)
+                        Toast.makeText(context, greetingNotSaved, Toast.LENGTH_SHORT)
                             .show()
                     }) {
-                        Text(context.getString(R.string.action_exit))
+                        Text(stringResource(R.string.action_exit))
                     }
                 }
             )

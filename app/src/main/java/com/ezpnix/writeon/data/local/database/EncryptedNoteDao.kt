@@ -84,6 +84,38 @@ class EncryptedNoteDao(
             decryptList(delegate.getAllNotesSync(), DecryptFailureRegistry.SCOPE_ACTIVE)
         }
 
+    /** One active-note window, with decryption failures merged rather than replacing the full scope. */
+    override suspend fun getActiveNotesPage(afterId: Int, limit: Int): List<Note> =
+        withContext(Dispatchers.IO) {
+            decryptPage(
+                delegate.getActiveNotesPage(afterId, limit),
+                DecryptFailureRegistry.SCOPE_ACTIVE,
+            )
+        }
+
+    /** One recycle-bin window, with decryption failures merged rather than replacing the full scope. */
+    override suspend fun getTrashedNotesPage(afterId: Int, limit: Int): List<Note> =
+        withContext(Dispatchers.IO) {
+            decryptPage(
+                delegate.getTrashedNotesPage(afterId, limit),
+                DecryptFailureRegistry.SCOPE_TRASHED,
+            )
+        }
+
+    private fun decryptPage(notes: List<Note>, scope: String): List<Note> {
+        val failed = HashSet<Int>()
+        val decrypted = notes.map { note ->
+            openNote(note) ?: run {
+                failed += note.id
+                placeholderRow(note)
+            }
+        }
+        DecryptFailureRegistry.mergePage(scope, notes.mapTo(HashSet()) { it.id }, failed)
+        return decrypted
+    }
+
+    override fun observeNoteListMetadata() = delegate.observeNoteListMetadata()
+
     /**
      * W12: one page of the streaming export copy.
      *
